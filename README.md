@@ -157,15 +157,6 @@ The displayed concordance lines (after filtering and sorting) are inserted into 
 - Vanilla JavaScript, HTML, and CSS — no external libraries
 - File size: approximately 120 KB; loads instantly
 - Because the tool is a single self-contained file, it can be archived together with a lesson's materials to guarantee that the exact version used remains available
-
----
-
-## 📚 Key References
-
-- Boulton, A., & Cobb, T. (2017). Corpus use in language learning: A meta-analysis. *Language Learning*, 67(2), 348–393.
-- Johns, T. (1991). Should you be persuaded: Two examples of data-driven learning. *ELR Journal*, 4, 1–16.
-- Biber, D., Conrad, S., & Cortes, V. (2004). *If you look at* …: Lexical bundles in university teaching and textbooks. *Applied Linguistics*, 25(3), 371–405.
-
 ---
 
 ## 📌 How to Cite
