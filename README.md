@@ -182,8 +182,7 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## 👤 Author
 
-**Tatsuya Ishii**
-, Faculty of Humanities and Social Sciences, Kochi University
+**Tatsuya Ishii**, Faculty of Humanities and Social Sciences, Kochi University
 
 ## 🙏 Acknowledgments
 
