@@ -128,7 +128,7 @@ The displayed concordance lines (after filtering and sorting) are inserted into 
 
 - DDL activities in university English courses (EAP / ESP, including medical and life-science English)
 - Presenting corpus search results in class to promote **noticing** of collocations, grammatical patterns, and formulaic sequences
-- Observing N-grams, lexical bundles, and p-frames around a target word
+- Observing N-grams including a target word
 - Practicing corpus pattern interpretation with generative AI as a discussion partner
 - Comparing learner observations with AI interpretations as a critical-thinking exercise
 
