@@ -17,10 +17,8 @@ DDL Concordance Analyzer is a free, open-source, browser-based tool for **Data-D
 | | Link |
 |---|---|
 | **Run directly (GitHub Pages)** | <https://ishitatu.github.io/DDL-Concordance-Analyzer/> |
-| **Published code (current version)** | <https://github.com/ishitatu/DDL-Concordance-Analyzer/blob/main/ddl_concordance_analyzer_20260916.html> |
 | **Project website (Google Sites: documentation + teaching materials)** | <https://sites.google.com/view/ishitatu-ddl-genai/> |
-| **This repository** | <https://github.com/ishitatu/DDL-Concordance-Analyzer> |
-| **Related tool: Web-Based Corpus Analyzer (WBCA)** | <https://github.com/ishitatu/Web-based-corpus-analyzer-VER2> |
+| **Published code (current version)** | <https://github.com/ishitatu/DDL-Concordance-Analyzer/blob/main/ddl_concordance_analyzer_20260916.html> |
 
 **Offline use**: download `ddl_concordance_analyzer_YYYYMMDD.html` from this repository (open the file on GitHub → **Download raw file**) and open it in any modern browser (double-click). Concordance and N-gram analysis work fully offline; only AI interpretation needs an internet connection.
 
