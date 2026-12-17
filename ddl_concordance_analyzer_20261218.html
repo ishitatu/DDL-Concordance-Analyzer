@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDL Concordance Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600&family=Courier+Prime&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #ffffff; --bg-secondary: #f8f9fa; --bg-tertiary: #f1f3f4;
+            --text-primary: #1a1a1a; --text-secondary: #5f6368; --text-muted: #9aa0a6;
+            --accent-primary: #1a73e8; --accent-dark: #1557b0; --accent-light: #e8f0fe;
+            --accent-green: #2e7d32; --accent-red: #c5221f; --accent-blue: #1565c0;
+            --border-light: #e8eaed; --border-medium: #dadce0;
+            --font-body: 'Source Sans 3', sans-serif; --font-mono: 'Courier Prime', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-body); background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; line-height: 1.4; font-size: 14px; }
+        .container { max-width: 1500px; margin: 0 auto; padding: 1rem; }
+        header { text-align: center; padding: 0.8rem 0; border-bottom: 1px solid var(--border-light); margin-bottom: 0.8rem; }
+        h1 { font-size: 1.5rem; font-weight: 600; } h1 span { color: var(--accent-primary); }
+        .subtitle { font-size: 0.8rem; color: var(--text-secondary); }
+        section { background: #fff; border: 1px solid var(--border-light); border-radius: 6px; padding: 0.9rem; margin-bottom: 0.9rem; }
+        .section-header { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.7rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-light); }
+        .section-number { font-family: var(--font-mono); font-size: 0.55rem; color: var(--accent-primary); background: var(--accent-light); padding: 0.12rem 0.35rem; border-radius: 3px; }
+        .section-title { font-size: 0.9rem; font-weight: 600; }
+        .input-area { display: grid; grid-template-columns: 1fr 200px; gap: 0.8rem; }
+        textarea { width: 100%; min-height: 120px; background: var(--bg-secondary); border: 1px solid var(--border-medium); border-radius: 5px; padding: 0.6rem; font-family: var(--font-mono); font-size: 0.7rem; resize: vertical; }
+        .input-controls { display: flex; flex-direction: column; gap: 0.5rem; }
+        .control-group { background: var(--bg-secondary); padding: 0.5rem; border-radius: 5px; border: 1px solid var(--border-light); }
+        .control-group label { display: block; font-size: 0.58rem; color: var(--text-secondary); margin-bottom: 0.2rem; text-transform: uppercase; font-weight: 500; }
+        .control-group small { font-size: 0.52rem; color: var(--text-muted); }
+        input[type="text"], input[type="number"], input[type="password"], select { width: 100%; padding: 0.35rem 0.45rem; background: #fff; border: 1px solid var(--border-medium); border-radius: 4px; font-size: 0.75rem; }
+        .btn { padding: 0.35rem 0.7rem; border: none; border-radius: 4px; font-size: 0.72rem; font-weight: 500; cursor: pointer; }
+        .btn-primary { background: var(--accent-primary); color: white; }
+        .btn-primary:hover { background: var(--accent-dark); }
+        .btn-secondary { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-medium); }
+        .btn-small { padding: 0.25rem 0.45rem; font-size: 0.68rem; }
+        .btn-red { background: var(--accent-red); color: white; border: none; }
+        .btn-red:hover { background: #a01a18; }
+        .btn-green { background: var(--accent-green); color: white; border: none; }
+        .btn-green:hover { background: #256427; }
+        .btn-orange { background: #ff8c00; color: white; border: none; }
+        .btn-orange:hover { background: #e67e00; }
+        .button-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+        .controls-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
+        .control-item { display: flex; flex-direction: column; gap: 0.15rem; }
+        .control-item label { font-size: 0.55rem; color: var(--text-secondary); text-transform: uppercase; }
+        .control-item input[type="number"] { width: 45px; }
+        .control-item select { min-width: 60px; }
+        .checkbox-item { display: flex; align-items: center; gap: 0.25rem; }
+        .checkbox-item input { width: 14px; height: 14px; }
+        .checkbox-item label { font-size: 0.7rem; margin: 0; }
+
+        .stats-bar { display: flex; gap: 1.2rem; padding: 0.5rem 0.7rem; background: var(--bg-secondary); border-radius: 5px; margin-bottom: 0.5rem; border: 1px solid var(--border-light); flex-wrap: wrap; align-items: center; }
+        .stat-item { display: flex; flex-direction: column; }
+        .stat-value { font-family: var(--font-mono); font-size: 0.95rem; color: var(--accent-primary); font-weight: 600; }
+        .stat-label { font-size: 0.52rem; color: var(--text-muted); text-transform: uppercase; }
+        
+        .node-freq-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0.6rem; background: #fffde7; border: 1px solid #fff59d; border-radius: 4px; margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.7rem; max-height: 60px; overflow: hidden; position: relative; transition: max-height 0.3s ease; }
+        .node-freq-bar.expanded { max-height: none; }
+        .node-freq-bar-toggle { display: flex; justify-content: center; padding: 0.3rem; background: #fffde7; border: 1px solid #fff59d; border-top: none; border-radius: 0 0 4px 4px; margin-top: -0.5rem; margin-bottom: 0.5rem; }
+        .node-freq-bar-toggle.hide { display: none; }
+        .node-freq-item { background: #fff; padding: 0.15rem 0.4rem; border-radius: 3px; border: 1px solid #e0e0e0; }
+        .node-freq-item .nf-word { color: var(--accent-red); font-weight: bold; }
+        .node-freq-item .nf-count { color: var(--text-secondary); }
+        
+        .sort-words-bar { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.35rem 0.5rem; background: #e3f2fd; border: 1px solid #90caf9; border-radius: 4px; margin-bottom: 0.4rem; font-family: var(--font-mono); font-size: 0.65rem; max-height: 70px; overflow-y: auto; }
+        .sort-word-item { background: #fff; padding: 0.1rem 0.35rem; border-radius: 3px; border: 1px solid #ccc; }
+        
+        .filter-info-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0.6rem; background: #fff3e0; border: 1px solid #ffcc80; border-radius: 4px; margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.7rem; align-items: center; }
+        .filter-info-bar .filter-text { color: #e65100; font-weight: 500; }
+        .filter-info-bar .filter-ngram { color: var(--accent-red); font-weight: bold; }
+        
+        .color-scheme-box { background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 5px; padding: 0.5rem; margin-bottom: 0.5rem; }
+        .color-scheme-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
+        .color-scheme-row:last-child { margin-bottom: 0; }
+        .color-label { font-weight: 600; font-size: 0.72rem; min-width: 50px; }
+        .color-label.blue { color: var(--accent-blue); }
+        .color-label.red { color: var(--accent-red); }
+        .color-label.green { color: var(--accent-green); }
+        .color-scheme-row select { width: 70px; font-size: 0.7rem; padding: 0.2rem; }
+        .color-scheme-row .checkbox-item { margin-left: 0.5rem; }
+        
+        .concordance-wrapper { border: 1px solid var(--border-medium); border-radius: 5px; overflow: hidden; }
+        .concordance-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .concordance-table th, .concordance-table td { border-right: 1px solid var(--border-light); padding: 0.25rem 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .concordance-table th:last-child, .concordance-table td:last-child { border-right: none; }
+        .concordance-table thead { background: var(--bg-tertiary); }
+        .concordance-table th { font-weight: 600; font-size: 0.65rem; text-transform: uppercase; position: relative; user-select: none; }
+        .concordance-table tbody { display: block; max-height: 350px; overflow-y: auto; }
+        .concordance-table thead, .concordance-table tbody tr { display: table; width: 100%; table-layout: fixed; }
+        .concordance-table tbody tr:hover { background: #fffde7; }
+        .concordance-table tbody tr { border-bottom: 1px solid #f0f0f0; }
+        
+        .col-num { width: 40px; text-align: center; color: var(--text-muted); }
+        .col-left { text-align: right; font-family: var(--font-mono); font-size: 0.7rem; }
+        .col-node { text-align: center; font-family: var(--font-mono); font-size: 0.7rem; font-weight: bold; }
+        .col-right { text-align: left; font-family: var(--font-mono); font-size: 0.7rem; }
+        
+        .resize-handle { position: absolute; right: 0; top: 0; width: 5px; height: 100%; cursor: col-resize; background: transparent; }
+        .resize-handle:hover { background: var(--accent-primary); }
+        
+        .w-blue { color: var(--accent-blue); }
+        .w-red { color: var(--accent-red); font-weight: bold; }
+        .w-green { color: var(--accent-green); }
+        .w-black { color: #1a1a1a; }
+        .w-hl { background: #ff8c00; color: #fff !important; border-radius: 2px; padding: 0 2px; font-weight: bold; }
+        
+        .ngram-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.3rem; max-height: 200px; overflow-y: auto; padding: 0.25rem; }
+        .ngram-item { display: flex; justify-content: space-between; padding: 0.3rem 0.45rem; background: var(--bg-secondary); border-radius: 4px; border: 1px solid var(--border-light); font-family: var(--font-mono); font-size: 0.68rem; }
+        .ngram-item.clickable { cursor: pointer; width: 100%; text-align: left; }
+        .ngram-item[aria-pressed="true"] { border-color: #ff8c00; background: #fff3e0; }
+        .ngram-item:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+        #concordanceResults, #ngramSection { scroll-margin-top: 1rem; }
+        #concordanceResults:focus, #ngramSection:focus { outline: none; }
+        .ngram-item.clickable:hover { border-color: #ff8c00; background: #fff3e0; }
+        .ngram-text .node-hl { color: var(--accent-red); font-weight: bold; }
+        .ngram-count { color: var(--accent-primary); font-weight: 600; }
+        
+        .api-config { display: grid; grid-template-columns: 1fr 1fr 100px 100px auto; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .spinner { width: 14px; height: 14px; border: 2px solid var(--border-medium); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty-state { text-align: center; padding: 1rem; color: var(--text-muted); font-size: 0.75rem; }
+        footer { text-align: center; padding: 0.6rem; color: var(--text-muted); font-size: 0.6rem; border-top: 1px solid var(--border-light); }
+        @media (max-width: 900px) { .input-area, .api-config { grid-template-columns: 1fr; } }
+
+        .ddl-orange { color: #ff8c00; font-weight: 700; }
+
+        .ai-chat-area { background: var(--bg-secondary); border-radius: 5px; border: 1px solid var(--border-light); }
+        .chat-history { max-height: 120px; overflow-y: auto; border-bottom: 1px solid var(--border-light); }
+        .chat-history:empty { display: none; }
+        .history-item { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border-light); cursor: pointer; font-size: 0.68rem; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+        .history-item:hover { background: var(--accent-light); }
+        .history-item:last-child { border-bottom: none; }
+        .history-item .history-label { color: var(--accent-primary); font-weight: 600; min-width: 50px; }
+        .history-item .history-preview { color: var(--text-secondary); flex: 1; margin-left: 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .history-item .download-btn { font-size: 0.58rem; padding: 0.1rem 0.25rem; }
+        .history-expanded { display: none; padding: 0.4rem 0.5rem; background: #fff; border-bottom: 1px solid var(--border-light); max-height: 150px; overflow-y: auto; font-size: 0.72rem; line-height: 1.5; }
+        .history-expanded.show { display: block; }
+        .current-response { padding: 0.5rem; min-height: 80px; max-height: 450px; overflow-y: auto; font-size: 0.76rem; line-height: 1.55; }
+        .current-response .model-info { font-size: 0.6rem; color: #888; margin-bottom: 0.3rem; }
+        .followup-area { padding: 0.4rem 0.5rem; border-top: 1px solid var(--border-light); background: #fff; display: none; }
+        .followup-area.show { display: block; }
+        .followup-row { display: flex; gap: 0.3rem; }
+        .followup-row textarea { min-height: 40px; flex: 1; font-size: 0.72rem; }
+        .add-question-row { padding: 0.3rem 0.5rem; border-top: 1px solid var(--border-light); display: none; background: #fffde7; }
+        .add-question-row.show { display: flex; align-items: center; gap: 0.3rem; }
+        .add-question-row .btn-plus { font-size: 1rem; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1; }
+        .add-question-row span { font-size: 0.68rem; color: #ff8c00; cursor: pointer; }
+        .download-row { display: flex; gap: 0.4rem; align-items: center; padding: 0.5rem 0.6rem; border-top: 2px solid var(--accent-green); background: #e8f5e9; }
+        .download-row.hide { display: none; }
+        .download-row select { width: auto; min-width: 130px; font-size: 0.7rem; padding: 0.25rem; }
+        /* ① Context filter bar */
+        .context-filter-bar { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; padding: 0.4rem 0.6rem; background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 5px; margin-bottom: 0.5rem; }
+        .context-filter-bar .cf-label { font-size: 0.58rem; color: #6a1b9a; text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 0.15rem; }
+        .context-filter-bar input[type="text"] { background: #fff; border-color: #ce93d8; }
+
+        /* ③ Row selection & delete bar */
+        .concordance-table tbody tr.row-selected td { background: #e3f2fd !important; }
+        .concordance-table tbody tr.row-selected:hover td { background: #bbdefb !important; }
+        .concordance-table tbody tr { cursor: pointer; }
+        .delete-bar { display: none; gap: 0.5rem; align-items: center; padding: 0.3rem 0.6rem; background: #ffebee; border: 1px solid #ef9a9a; border-radius: 4px; margin-bottom: 0.4rem; font-size: 0.72rem; }
+        .delete-bar.show { display: flex; }
+        .delete-count { color: var(--accent-red); font-weight: 700; font-family: var(--font-mono); }
+
+        /* ⑤ Scrollable left/right context cells */
+        .concordance-table td.col-left,
+        .concordance-table td.col-right { padding: 0 !important; overflow: hidden !important; }
+        .cell-scroll-left { overflow-x: auto; white-space: nowrap; text-align: right; padding: 0.25rem 0.4rem; scrollbar-width: thin; scrollbar-color: #ccc transparent; min-height: 1.4em; }
+        .cell-scroll-right { overflow-x: auto; white-space: nowrap; text-align: left; padding: 0.25rem 0.4rem; scrollbar-width: thin; scrollbar-color: #ccc transparent; min-height: 1.4em; }
+        .cell-scroll-left::-webkit-scrollbar, .cell-scroll-right::-webkit-scrollbar { height: 3px; }
+        .cell-scroll-left::-webkit-scrollbar-thumb, .cell-scroll-right::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        .bnc-filters { margin: 0.6rem 0; padding: 0.65rem; background: #f0faf7; border: 1px solid #b2dfdb; border-radius: 5px; }
+        .bnc-filter-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0.6rem; margin: 0.5rem 0; }
+        .bnc-filter-group { min-width: 0; margin: 0; padding: 0.35rem 0.55rem 0.5rem; border: 1px solid #b2dfdb; border-radius: 4px; background: #fff; }
+        .bnc-filter-group legend { padding: 0 0.25rem; color: #32675d; font-size: 0.7rem; font-weight: 600; }
+        .bnc-filter-controls label { display: flex; align-items: center; gap: 0.4rem; color: #32675d; font-size: 0.72rem; line-height: 1.5; padding: 0.12rem 0; cursor: pointer; }
+        .bnc-filter-controls input[type="checkbox"] { width: auto; margin: 0; flex-shrink: 0; accent-color: #00695c; }
+        .bnc-filter-all { border-bottom: 1px solid #e0eeea; margin-bottom: 0.25rem; font-weight: 600; }
+        .bnc-filter-options { max-height: 8rem; overflow-y: auto; padding-right: 0.2rem; scrollbar-width: thin; }
+        #bncAgeFilter .bnc-filter-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.25rem; }
+        .bnc-filter-actions { display: flex; align-items: center; gap: 0.6rem; margin: 0.5rem 0; }
+        .bnc-filter-heading { color: #00695c; font-size: 0.78rem; font-weight: 600; }
+        .bnc-filter-note { font-size: 0.65rem; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><span class="ddl-orange">DDL</span> Concordance <span>Analyzer</span></h1>
+            <p class="subtitle">Concordance Analysis & N-gram Extraction</p>
+        </header>
+
+        <section>
+            <div class="section-header"><span class="section-number">01</span><h2 class="section-title">Input</h2></div>
+            <div class="input-area">
+                <div>
+                    <textarea id="rawInput" placeholder="Paste concordance data here... (BNCLab / LEAD / Sketch Engine: upload a file or paste directly)"></textarea>
+                    <div class="button-row" style="margin-top:0.4rem;">
+                        <button class="btn btn-primary" onclick="parseAndDisplay()">Analyze</button>
+                        <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+                        <label class="btn btn-secondary" style="cursor:pointer;" title="Upload BNCLab TSV file">📂 BNCLab TSV
+                            <input type="file" id="bncFileInput" accept=".tsv,.txt" style="display:none;" onchange="loadBNCTSV(this)">
+                        </label>
+                        <label class="btn btn-secondary" style="cursor:pointer;" title="Upload LEAD CSV file">📂 LEAD CSV
+                            <input type="file" id="leadFileInput" accept=".csv" style="display:none;" onchange="loadLeadCSV(this)">
+                        </label>
+                        <label class="btn btn-secondary" style="cursor:pointer;" title="Upload Sketch Engine TXT file">📂 Sketch Engine TXT
+                            <input type="file" id="sketchFileInput" accept=".txt,.tsv" style="display:none;" onchange="loadSketchTxt(this)">
+                        </label>
+                    </div>
+                    <div id="bncFileInfo" role="status" style="display:none;font-size:0.65rem;color:#00695c;margin-top:0.25rem;"></div>
+                    <div id="leadFileInfo" style="display:none;font-size:0.62rem;color:var(--accent-green);margin-top:0.25rem;padding:0.2rem 0.4rem;background:#e8f5e9;border-radius:3px;border:1px solid #a5d6a7;"></div>
+                    <div id="sketchFileInfo" style="display:none;font-size:0.62rem;color:var(--accent-green);margin-top:0.25rem;padding:0.2rem 0.4rem;background:#e8f5e9;border-radius:3px;border:1px solid #a5d6a7;"></div>
+                </div>
+                <div class="input-controls">
+                    <div class="control-group">
+                        <label>Node Word(s)</label>
+                        <input type="text" id="nodeWord" placeholder="mechanism* that">
+                        <small>* = wildcard</small>
+                        <label for="altSyntax" style="display:flex;align-items:center;gap:0.3rem;margin-top:0.25rem;font-size:0.62rem;font-weight:normal;text-transform:none;letter-spacing:0;cursor:pointer;" title="Uncheck to search for ( ) and | as ordinary characters">
+                            <input type="checkbox" id="altSyntax" checked style="width:auto;margin:0;">
+                            (a|an) = either word
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <label>Source</label>
+                        <select id="dataSource">
+                            <option value="auto">Auto</option>
+                            <option value="bnc-lab">BNCLab (BNC)</option>
+                            <option value="cra">Corpus of Research Articles (CRA)</option>
+                            <option value="lead">LEAD (CSV)</option>
+                            <option value="lsd">Life Science Dictionary (LSD)</option>
+                            <option value="corpus-mate">Corpus Mate</option>
+                            <option value="skell">SKELL</option>
+                            <option value="sketch-coll">Sketch Engine (txt)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section>
+            <div class="section-header"><span class="section-number">02</span><h2 class="section-title">Concordance Display</h2></div>
+            
+            <div class="stats-bar" id="statsBar" style="display:none;">
+                <div class="stat-item"><span class="stat-value" id="totalLines">0</span><span class="stat-label">Lines</span></div>
+                <div class="stat-item"><span class="stat-value" id="filteredLines" style="display:none;">0</span><span class="stat-label" id="filteredLabel" style="display:none;">Filtered</span></div>
+                <div class="stat-item"><span class="stat-value" id="nodeWordDisplay">-</span><span class="stat-label">Node</span></div>
+                <div class="stat-item"><span class="stat-value" id="detectedSource">-</span><span class="stat-label">Source</span></div>
+            </div>
+            <div id="lsdLineNote" role="status" style="display:none;font-size:0.65rem;color:#8a4b00;background:#fff4e5;border:1px solid #ffcc80;border-radius:4px;padding:0.3rem 0.5rem;margin-bottom:0.5rem;"></div>
+
+            <div class="node-freq-bar" id="nodeFreqBar" style="display:none;"></div>
+            <div class="node-freq-bar-toggle hide" id="nodeFreqToggle">
+                <button class="btn btn-secondary btn-small" onclick="toggleNodeFreq()">Show More</button>
+            </div>
+            
+            <div class="bnc-filters" id="bncFilters" style="display:none;">
+                <div class="bnc-filter-heading">BNCLab Filters</div>
+                <div class="bnc-filter-controls">
+                    <fieldset class="bnc-filter-group"><legend>Corpus</legend><div id="bncCorpusFilter"></div></fieldset>
+                    <fieldset class="bnc-filter-group"><legend>Gender</legend><div id="bncGenderFilter"></div></fieldset>
+                    <fieldset class="bnc-filter-group"><legend>Age</legend><div id="bncAgeFilter"></div></fieldset>
+                    <fieldset class="bnc-filter-group"><legend>Region</legend><div id="bncRegionFilter"></div></fieldset>
+                    <fieldset class="bnc-filter-group"><legend>Social Class</legend><div id="bncClassFilter"></div></fieldset>
+                </div>
+                <div class="bnc-filter-actions">
+                    <button class="btn btn-secondary btn-small" onclick="clearBNCFilters()">Reset</button>
+                    <span id="bncFilterCount" role="status" style="font-size:0.72rem;color:#00695c;"></span>
+                </div>
+                <p class="bnc-filter-note">Select multiple values in each group; combine groups to narrow the results. All includes every value. These filters also apply to N-gram analysis. Hover over a row for speaker details.</p>
+            </div>
+
+            <div class="color-scheme-box">
+                <div class="color-scheme-row">
+                    <span class="color-label red">Red:</span>
+                    <select id="redPos" onchange="renderConcordance()">
+                        <option value="L5">L5</option><option value="L4">L4</option><option value="L3">L3</option><option value="L2">L2</option>
+                        <option value="L1">L1</option><option value="Node" selected>Node</option>
+                        <option value="R1">R1</option><option value="R2">R2</option><option value="R3">R3</option><option value="R4">R4</option><option value="R5">R5</option>
+                    </select>
+                    <div class="checkbox-item"><input type="checkbox" id="redRange" onchange="renderConcordance()"><label for="redRange">Range</label></div>
+                </div>
+                <div class="color-scheme-row">
+                    <span class="color-label blue">Blue:</span>
+                    <select id="bluePos" onchange="renderConcordance()">
+                        <option value="L5">L5</option><option value="L4">L4</option><option value="L3">L3</option><option value="L2">L2</option>
+                        <option value="L1">L1</option><option value="Node">Node</option>
+                        <option value="R1" selected>R1</option><option value="R2">R2</option><option value="R3">R3</option><option value="R4">R4</option><option value="R5">R5</option>
+                    </select>
+                    <div class="checkbox-item"><input type="checkbox" id="blueRange" onchange="renderConcordance()"><label for="blueRange">Range</label></div>
+                </div>
+                <div class="color-scheme-row">
+                    <span class="color-label green">Green:</span>
+                    <select id="greenPos" onchange="renderConcordance()">
+                        <option value="L5">L5</option><option value="L4">L4</option><option value="L3">L3</option><option value="L2">L2</option>
+                        <option value="L1" selected>L1</option><option value="Node">Node</option>
+                        <option value="R1">R1</option><option value="R2">R2</option><option value="R3">R3</option><option value="R4">R4</option><option value="R5">R5</option>
+                    </select>
+                    <div class="checkbox-item"><input type="checkbox" id="greenRange" onchange="renderConcordance()"><label for="greenRange">Range</label></div>
+                </div>
+            </div>
+            
+            <!-- ① Context Filter -->
+            <div class="context-filter-bar" id="contextFilterBar">
+                <div>
+                    <span class="cf-label">Context Search</span>
+                    <input type="text" id="contextFilterText" placeholder="Keyword..." style="width:160px;" oninput="applyContextFilter()">
+                </div>
+                <div>
+                    <span class="cf-label">Search In</span>
+                    <select id="contextFilterScope" onchange="applyContextFilter()" style="width:80px;">
+                        <option value="both">Both</option>
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                    </select>
+                </div>
+                <div>
+                    <span class="cf-label">Match</span>
+                    <select id="contextFilterMatch" onchange="applyContextFilter()" style="width:110px;">
+                        <option value="exact" selected>Exact (word)</option>
+                        <option value="partial">Partial (any)</option>
+                    </select>
+                </div>
+                <div>
+                    <span class="cf-label">Within (words)</span>
+                    <input type="number" id="contextFilterWords" placeholder="All" min="1" max="50" style="width:55px;" oninput="applyContextFilter()">
+                </div>
+                <button class="btn btn-secondary btn-small" onclick="clearContextFilter()" style="margin-top:0.9rem;">Clear</button>
+                <span id="contextFilterCount" style="font-size:0.68rem;color:#6a1b9a;margin-top:0.9rem;display:none;"></span>
+            </div>
+
+            <!-- ③ Delete bar -->
+            <div class="delete-bar" id="deleteBar">
+                <span><span class="delete-count" id="deleteCount">0</span> rows selected</span>
+                <button class="btn btn-red btn-small" onclick="deleteSelectedRows()">Delete Selected</button>
+                <button class="btn btn-secondary btn-small" onclick="selectAllRows()">Select All</button>
+                <button class="btn btn-secondary btn-small" onclick="clearSelection()">Deselect All</button>
+            </div>
+
+            <div class="controls-row">
+                <div class="control-item">
+                    <label>Sort Column</label>
+                    <select id="sortColumn" style="width:70px;">
+                        <option value="left">Left</option>
+                        <option value="node">Node</option>
+                        <option value="right">Right</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Position N</label>
+                    <input type="number" id="sortPosition" value="1" min="1" max="10">
+                </div>
+                <div class="control-item">
+                    <label>Order</label>
+                    <select id="sortOrder" style="width:60px;">
+                        <option value="asc">A→Z</option>
+                        <option value="desc">Z→A</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary btn-small" onclick="applySorting()" style="margin-top:0.9rem;">Sort</button>
+                <button class="btn btn-red btn-small" onclick="clearSorting()" style="margin-top:0.9rem;">Clear</button>
+                <button class="btn btn-secondary btn-small" onclick="exportConcordance()" style="margin-top:0.9rem;">Export</button>
+            </div>
+            
+            <div class="sort-words-bar" id="sortWordsBar" style="display:none;"></div>
+            
+            <div id="concordanceResults" tabindex="-1" aria-label="Concordance results">
+            <div class="filter-info-bar" id="filterInfoBar" style="display:none;">
+                <span class="filter-text">Filtered by N-gram:</span>
+                <span class="filter-ngram" id="filterNgramText"></span>
+                <button class="btn btn-secondary btn-small" onclick="scrollToNgrams()" style="margin-left:auto;">Back to N-grams</button>
+                <button class="btn btn-red btn-small" onclick="clearNgramFilter()">Clear Filter</button>
+            </div>
+            
+            <div class="concordance-wrapper">
+                <table class="concordance-table" id="concordanceTable">
+                    <thead>
+                        <tr>
+                            <th class="col-num" style="width:40px;">#</th>
+                            <th class="col-left" id="thLeft" style="width:350px;">Left Context<div class="resize-handle" data-col="left"></div></th>
+                            <th class="col-node" id="thNode" style="width:150px;">Node<div class="resize-handle" data-col="node"></div></th>
+                            <th class="col-right" id="thRight" style="width:400px;">Right Context<div class="resize-handle" data-col="right"></div></th>
+                        </tr>
+                    </thead>
+                    <tbody id="concordanceBody">
+                        <tr><td colspan="4" class="empty-state">Enter data and click Analyze</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="font-size:0.6rem;color:var(--text-muted);margin-top:0.3rem;">Drag column borders to resize</div>
+            </div>
+        </section>
+        
+        <section id="ngramSection" tabindex="-1" aria-label="N-gram and cluster analysis">
+            <div class="section-header"><span class="section-number">03</span><h2 class="section-title">N-gram / Cluster Analysis</h2></div>
+            <p style="font-size:0.68rem;color:var(--text-secondary);margin-bottom:0.5rem;">Click an N-gram to jump to its concordance lines. The list and frequencies stay unchanged while you select different N-grams.</p>
+            <div class="controls-row">
+                <div class="control-item"><label>N =</label><input type="number" id="ngramN" value="2" min="1" max="8" onchange="calculateNgrams()"></div>
+                <div class="checkbox-item" style="padding-top:0.8rem;"><input type="checkbox" id="includeNode" checked onchange="calculateNgrams()"><label for="includeNode" title="Require the complete central node in every N-gram">Include Node</label></div>
+                <div class="control-item"><label>Context</label>
+                    <select id="ngramContext" onchange="calculateNgrams()" style="width:70px;">
+                        <option value="both" selected>Both</option>
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                    </select>
+                </div>
+                <div class="control-item"><label>Node Pos</label>
+                    <select id="nodePosition" onchange="calculateNgrams()" style="width:65px;">
+                        <option value="any">Any</option><option value="first">First</option><option value="last">Last</option>
+                    </select>
+                </div>
+                <div class="control-item"><label>Min Freq</label><input type="number" id="minFreq" value="2" min="1" onchange="calculateNgrams()"></div>
+                <div class="control-item"><label>Sort</label>
+                    <select id="ngramSort" onchange="renderNgrams()" style="width:85px;">
+                        <option value="frequency">Frequency</option>
+                        <option value="alphabetical">A-Z</option>
+                    </select>
+                </div>
+            </div>
+            <div class="controls-row" style="margin-top:0.5rem;">
+                <div class="control-item" style="flex:1;max-width:300px;">
+                    <label>Filter N-grams</label>
+                    <input type="text" id="ngramFilter" placeholder="Enter word (exact) or phrase (partial)..." oninput="filterNgrams()">
+                </div>
+                <div class="control-item">
+                    <label>Match</label>
+                    <select id="ngramMatchType" onchange="filterNgrams()" style="width:120px;">
+                        <option value="exact">Exact (word)</option>
+                        <option value="partial">Partial (any)</option>
+                    </select>
+                </div>
+                <div class="checkbox-item" style="padding-top:0.8rem;">
+                    <input type="checkbox" id="ngramExclude" onchange="filterNgrams()">
+                    <label for="ngramExclude">Exclude</label>
+                </div>
+                <button class="btn btn-secondary btn-small" onclick="clearNgramFilterInput()" style="margin-top:0.9rem;">Clear</button>
+                <div class="checkbox-item" style="padding-top:0.8rem; margin-left:0.5rem;">
+                    <input type="checkbox" id="stopWordExclude" onchange="calculateNgrams()">
+                    <label for="stopWordExclude">Stop Words</label>
+                </div>
+                <button class="btn btn-green btn-small" onclick="exportNgrams()" style="margin-top:0.9rem;">Export CSV</button>
+            </div>
+            <p style="font-size:0.65rem;color:var(--text-secondary);margin:0.3rem 0;">With Include Node: Left ends at the central node; Right starts at it; Both uses either or both sides. Frequencies count concordance lines.</p>
+            <div class="ngram-container" id="ngramContainer"><div class="empty-state">N-grams appear here</div></div>
+        </section>
+        
+        <section>
+            <div class="section-header"><span class="section-number">04</span><h2 class="section-title">AI Interpretation</h2></div>
+            <div class="api-config">
+                <div class="control-group"><label>Provider</label>
+                    <select id="aiProvider">
+                        <option value="gemini" selected>Gemini</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="claude">Claude</option>
+                    </select>
+                </div>
+                <div class="control-group"><label>API Key</label><input type="password" id="apiKey" placeholder="API key"></div>
+                <div class="control-group"><label>Language</label>
+                    <select id="outputLang" onchange="updatePrompt()">
+                        <option value="ja" selected>日本語</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <div class="control-group"><label>Prompt Type</label>
+                    <select id="promptType" onchange="updatePrompt()">
+                        <option value="simple" selected>Simple</option>
+                        <option value="detailed">Detailed</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="analyzeWithAI()" style="align-self:flex-end;">Analyze</button>
+            </div>
+            <div class="control-group" style="margin-bottom:0.4rem;">
+                <label>Prompt</label>
+                <textarea id="aiPrompt" style="min-height:120px;font-size:0.68rem;"></textarea>
+            </div>
+            
+            <div class="ai-chat-area" id="aiChatArea">
+                <div class="chat-history" id="chatHistory"></div>
+                <div class="current-response" id="currentResponse">
+                    <div class="empty-state">Enter API key and click Analyze</div>
+                </div>
+                <div class="add-question-row" id="addQuestionRow">
+                    <button class="btn btn-orange btn-plus" onclick="showFollowupInput()">＋</button>
+                    <span onclick="showFollowupInput()">Add Question</span>
+                </div>
+                <div class="followup-area" id="followupArea">
+                    <div class="followup-row">
+                        <textarea id="followupInput" placeholder="Additional question..."></textarea>
+                        <button class="btn btn-primary btn-small" onclick="sendFollowup()">Send</button>
+                        <button class="btn btn-secondary btn-small" onclick="hideFollowupInput()">×</button>
+                    </div>
+                </div>
+                <div class="download-row hide" id="downloadRow">
+                    <button class="btn btn-green" onclick="downloadConversation()">📥 Download TXT</button>
+                    <select id="downloadScope">
+                        <option value="all">All Conversation</option>
+                    </select>
+                    <span style="font-size:0.65rem;color:#666;">← Download AI analysis results</span>
+                </div>
+            </div>
+        </section>
+        
+        <footer>DDL Concordance Analyzer</footer>
+    </div>
+
+    <script>
+let concordanceData = [], originalData = [], displayedData = [], currentNgrams = [], nodeFrequencies = {};
+let selectedRows = new Set();
+let contextFilterActive = false;
+let activeSource = '';
+const bncFilterSelections = new Map();
+let activeSort = null;
+let colWidths = { left: 350, node: 150, right: 400 };
+let nodeHighlightPattern = null;
+let currentNgramFilter = null;
+let ngramBaseData = [];
+let conversationHistory = [];
+let currentModel = '';
+let currentQuestionNum = 0;
+
+
+const BNC_FILTER_FIELDS = [
+    ['bncCorpusFilter', 'corpusYear'], ['bncGenderFilter', 'speakerGender'],
+    ['bncAgeFilter', 'speakerAge'], ['bncRegionFilter', 'speakerRegion'], ['bncClassFilter', 'speakerClass']
+];
+
+function loadBNCTSV(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = event => {
+        document.getElementById('rawInput').value = event.target.result;
+        document.getElementById('dataSource').value = 'bnc-lab';
+        const info = document.getElementById('bncFileInfo');
+        info.textContent = `✔ ${file.name} (${(file.size / 1024).toFixed(1)} KB) loaded — click Analyze`;
+        info.style.display = 'block';
+        document.getElementById('leadFileInfo').style.display = 'none';
+        document.getElementById('sketchFileInfo').style.display = 'none';
+    };
+    reader.onerror = () => alert('Could not read the BNCLab file. Please try again.');
+    reader.readAsText(file, 'UTF-8');
+}
+
+function setupBNCFilters() {
+    document.getElementById('bncFilters').style.display = activeSource === 'bnc-lab' ? 'block' : 'none';
+    bncFilterSelections.clear();
+    for (const [id, key] of BNC_FILTER_FIELDS) {
+        const group = document.getElementById(id);
+        group.replaceChildren();
+        bncFilterSelections.set(id, new Set());
+        const values = activeSource === 'bnc-lab' ? [...new Set(originalData.map(row => row[key] || 'Unknown'))] : [];
+        values.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+        const options = document.createElement('div');
+        options.className = 'bnc-filter-options';
+        for (const [index, value] of ['', ...values].entries()) {
+            const label = document.createElement('label');
+            if (!value) label.className = 'bnc-filter-all';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `${id}-${index}`;
+            checkbox.value = value;
+            checkbox.checked = !value;
+            checkbox.disabled = !values.length;
+            checkbox.addEventListener('change', () => {
+                const selected = bncFilterSelections.get(id);
+                if (!value) selected.clear();
+                else if (checkbox.checked) selected.add(value);
+                else selected.delete(value);
+                syncBNCFilterGroup(id);
+                applyBNCFilters();
+            });
+            label.append(checkbox, document.createTextNode(value || 'All'));
+            (value ? options : group).append(label);
+        }
+        group.append(options);
+    }
+}
+
+function syncBNCFilterGroup(id) {
+    const selected = bncFilterSelections.get(id);
+    document.getElementById(id).querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+        checkbox.checked = checkbox.value ? selected.has(checkbox.value) : selected.size === 0;
+    });
+}
+
+function matchesBNCFilters(row) {
+    return activeSource !== 'bnc-lab' || BNC_FILTER_FIELDS.every(([id, key]) => {
+        const selected = bncFilterSelections.get(id);
+        return !selected || selected.size === 0 || selected.has(row[key] || 'Unknown');
+    });
+}
+
+function applyBNCFilters() { refreshFilteredData(); }
+
+function clearBNCFilters() {
+    for (const [id] of BNC_FILTER_FIELDS) {
+        bncFilterSelections.get(id)?.clear();
+        if (bncFilterSelections.has(id)) syncBNCFilterGroup(id);
+    }
+    refreshFilteredData();
+}
+
+function matchesContextFilter(row) {
+    const text = document.getElementById('contextFilterText').value.trim().toLowerCase();
+    if (!text) return true;
+    const scope = document.getElementById('contextFilterScope').value;
+    const limit = Math.max(0, parseInt(document.getElementById('contextFilterWords').value) || 0);
+    const exact = document.getElementById('contextFilterMatch').value === 'exact';
+    const tokens = text.split(/\s+/).filter(Boolean);
+    const matches = (context, fromEnd) => {
+        let words = context.trim().split(/\s+/).filter(Boolean);
+        if (limit) words = fromEnd ? words.slice(-limit) : words.slice(0, limit);
+        if (!exact) return words.join(' ').toLowerCase().includes(text);
+        words = words.map(word => word.toLowerCase().replace(/[.,;:!?"'()[\]{}]/g, ''));
+        return words.some((_, i) => tokens.every((token, j) => words[i + j] === token));
+    };
+    return (scope !== 'right' && matches(row.left, true)) || (scope !== 'left' && matches(row.right, false));
+}
+
+function matchesNgramFilter(row, settings = getNgramSettings()) {
+    if (!currentNgramFilter) return true;
+    return getRowNgrams(row, settings).has(tokenizeNgramText(currentNgramFilter).join(' '));
+}
+
+function refreshFilteredData({ recalculateNgrams = true } = {}) {
+    selectedRows.clear();
+    concordanceData = originalData.filter(matchesBNCFilters);
+    // N-gram analysis follows corpus/context filters, independently of a clicked phrase.
+    ngramBaseData = concordanceData.filter(matchesContextFilter);
+    const ngramSettings = getNgramSettings();
+    displayedData = ngramBaseData.filter(row => matchesNgramFilter(row, ngramSettings));
+    contextFilterActive = !!document.getElementById('contextFilterText').value.trim();
+    const hasBNCFilter = activeSource === 'bnc-lab' && BNC_FILTER_FIELDS.some(([id]) => bncFilterSelections.get(id)?.size > 0);
+    const filtered = hasBNCFilter || contextFilterActive || !!currentNgramFilter;
+    document.getElementById('totalLines').textContent = originalData.length;
+    document.getElementById('filteredLines').textContent = displayedData.length;
+    document.getElementById('filteredLines').style.display = filtered ? 'block' : 'none';
+    document.getElementById('filteredLabel').style.display = filtered ? 'block' : 'none';
+    document.getElementById('bncFilterCount').textContent = `${displayedData.length} / ${originalData.length} lines`;
+    document.getElementById('contextFilterCount').textContent = displayedData.length + ' lines';
+    document.getElementById('contextFilterCount').style.display = contextFilterActive ? 'inline' : 'none';
+    document.getElementById('contextFilterBar').style.background = contextFilterActive ? '#e1bee7' : '';
+    document.getElementById('filterInfoBar').style.display = currentNgramFilter ? 'flex' : 'none';
+    document.getElementById('filterNgramText').textContent = currentNgramFilter || '';
+    nodeFrequencies = {};
+    displayedData.forEach(row => {
+        const key = row.node.toLowerCase();
+        nodeFrequencies[key] = (nodeFrequencies[key] || 0) + 1;
+    });
+    createNodeVariantPatterns([...new Set(ngramBaseData.map(row => row.node.toLowerCase()))]);
+    const bar = document.getElementById('nodeFreqBar');
+    bar.innerHTML = Object.entries(nodeFrequencies).sort((a, b) => b[1] - a[1]).map(([word, count]) => `<span class="node-freq-item"><span class="nf-word">${escapeHtml(word)}</span> <span class="nf-count">(${count})</span></span>`).join('');
+    bar.style.display = displayedData.length ? 'flex' : 'none';
+    setTimeout(() => document.getElementById('nodeFreqToggle').classList.toggle('hide', bar.scrollHeight <= 60 && !bar.classList.contains('expanded')), 0);
+    if (activeSort) {
+        document.getElementById('sortColumn').value = activeSort.col;
+        document.getElementById('sortPosition').value = activeSort.pos;
+        document.getElementById('sortOrder').value = activeSort.order;
+        applySorting();
+    } else { renderConcordance(); }
+    if (recalculateNgrams) calculateNgrams({ refreshConcordance: false });
+    else updateNgramSelection();
+    updatePrompt();
+}
+
+function loadSketchTxt(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        document.getElementById('rawInput').value = e.target.result;
+        const sel = document.getElementById('dataSource');
+        sel.value = 'sketch-coll';
+        const info = document.getElementById('sketchFileInfo');
+        info.textContent = `✔ ${file.name} (${(file.size/1024).toFixed(1)} KB) loaded`;
+        info.style.display = 'block';
+        document.getElementById('leadFileInfo').style.display = 'none';
+        document.getElementById('bncFileInfo').style.display = 'none';
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
+function clearAll() {
+    document.getElementById('rawInput').value = '';
+    document.getElementById('nodeWord').value = '';
+    document.getElementById('ngramFilter').value = '';
+    document.getElementById('ngramMatchType').value = 'exact';
+    document.getElementById('ngramExclude').checked = false;
+    concordanceData = []; originalData = []; displayedData = []; currentNgrams = []; nodeFrequencies = {}; nodeHighlightPattern = null;
+    currentNgramFilter = null;
+    ngramBaseData = [];
+    selectedRows = new Set();
+    contextFilterActive = false;
+    activeSource = ''; activeSort = null;
+    setupBNCFilters();
+    document.getElementById('bncFileInput').value = '';
+    document.getElementById('bncFileInfo').style.display = 'none';
+    document.getElementById('contextFilterCount').style.display = 'none';
+    document.getElementById('contextFilterBar').style.background = '';
+    document.getElementById('filteredLines').style.display = 'none';
+    document.getElementById('filteredLabel').style.display = 'none';
+    conversationHistory = [];
+    currentModel = '';
+    currentQuestionNum = 0;
+    document.getElementById('contextFilterText').value = '';
+    document.getElementById('leadFileInput').value = '';
+    document.getElementById('leadFileInfo').style.display = 'none';
+    document.getElementById('sketchFileInput').value = '';
+    document.getElementById('sketchFileInfo').style.display = 'none';
+    document.getElementById('deleteBar').classList.remove('show');
+    document.getElementById('statsBar').style.display = 'none';
+    document.getElementById('lsdLineNote').style.display = 'none';
+    document.getElementById('nodeFreqBar').style.display = 'none';
+    document.getElementById('nodeFreqToggle').classList.add('hide');
+    document.getElementById('sortWordsBar').style.display = 'none';
+    document.getElementById('filterInfoBar').style.display = 'none';
+    document.getElementById('concordanceBody').innerHTML = '<tr><td colspan="4" class="empty-state">Enter data and click Analyze</td></tr>';
+    document.getElementById('ngramContainer').innerHTML = '<div class="empty-state">N-grams appear here</div>';
+    document.getElementById('chatHistory').innerHTML = '';
+    document.getElementById('currentResponse').innerHTML = '<div class="empty-state">Enter API key and click Analyze</div>';
+    document.getElementById('addQuestionRow').classList.remove('show');
+    document.getElementById('followupArea').classList.remove('show');
+    document.getElementById('downloadRow').classList.add('hide');
+    updatePrompt();
+}
+
+function createNodePattern(nodeInput, useAlternatives = true) {
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const word = w => w.includes('*') ? w.split('*').map(esc).join('\\w*') : esc(w);
+    const parts = nodeInput.trim().split(/\s+/);
+    const regexParts = parts.map(p => {
+        // (a|an) lists alternatives; with the checkbox off, ( ) and | are ordinary characters
+        const m = useAlternatives && p.match(/^\(([^()]+)\)$/);
+        return (m && m[1].includes('|')) ? '(?:' + m[1].split('|').map(word).join('|') + ')' : word(p);
+    });
+    const core = regexParts.join('\\s+');
+    const pattern = new RegExp('(?<![\\w])(' + core + ')(?![\\w])', 'gi');
+    pattern.core = core; // used by the LSD parser to recover hits inside joined words
+    return pattern;
+}
+
+function createNodeVariantPatterns(nodeVariants = Object.keys(nodeFrequencies)) {
+    const variants = nodeVariants.filter(variant => variant.trim()).sort((a, b) => b.length - a.length);
+    const alternatives = variants.map(variant => variant.trim().split(/\s+/)
+        .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'));
+    // Match whole node variants in one pass, so "singly" cannot split "surprisingly".
+    nodeHighlightPattern = alternatives.length
+        ? new RegExp('(?<![\\w])(?:' + alternatives.join('|') + ')(?![\\w])', 'gi')
+        : null;
+}
+
+function highlightNodeVariants(text) {
+    if (!nodeHighlightPattern) return escapeHtml(text);
+    let html = '', cursor = 0;
+    nodeHighlightPattern.lastIndex = 0;
+    // Highlight raw text before escaping it; never search inside generated HTML tags.
+    for (const match of text.matchAll(nodeHighlightPattern)) {
+        html += escapeHtml(text.slice(cursor, match.index));
+        html += `<span class="node-hl">${escapeHtml(match[0])}</span>`;
+        cursor = match.index + match[0].length;
+    }
+    return html + escapeHtml(text.slice(cursor));
+}
+
+function detectSource(text) {
+    const lines = text.trim().split('\n').filter(l => l.trim());
+    if (!lines.length) return 'lsd';
+
+    // Sketch Engine txt export: contains <coll>word</coll> tags (check full text)
+    if (text.includes('<coll>')) return 'sketch-coll';
+
+    // Scan first 60 lines to handle full-page pastes (BNC/LEAD/CRA header may not be line 1)
+    if (findBNCLabHeader(text)) return 'bnc-lab';
+    const scanLines = lines.slice(0, 60);
+
+    for (const line of scanLines) {
+        const lineClean = line.replace(/^\uFEFF/, '').trim();
+        const tabParts = lineClean.split('\t');
+        if (tabParts.length >= 3) {
+            const c0 = tabParts[0].trim().replace(/^[\u0022']+|[\u0022']+$/g, '').toLowerCase();
+            const c1 = tabParts[1].trim().replace(/^[\u0022']+|[\u0022']+$/g, '').toLowerCase();
+            // BNCLab: Left / Node / Right (TSV)
+            if (c0 === 'left' && c1 === 'node') return 'bnc-lab';
+            // LEAD / CRA: Left / Center / Right (TSV) — tab-separated paste from web UI
+            if (c0 === 'left' && c1 === 'center') {
+                const col3 = (tabParts[3] || '').trim().replace(/^[\u0022']+|[\u0022']+$/g, '').toLowerCase();
+                return col3.includes('disciplin') ? 'lead' : 'cra';
+            }
+        }
+        // LEAD / CRA: Left,Center,Right CSV (may have BOM or quotes)
+        const lineLower = lineClean.toLowerCase().replace(/^[\u0022']+|[\u0022']+$/g, '');
+        if (lineLower.startsWith('left,center,right') ||
+            lineLower.startsWith('"left","center","right"')) {
+            const cols4 = lineClean.split(',');
+            const col4 = (cols4[3] || '').trim().replace(/^"|"$/g, '').toLowerCase();
+            return col4.includes('disciplin') ? 'lead' : 'cra';
+        }
+    }
+
+    // SKELL: lines like "1.sentence text" or "1. sentence text"
+    const skellLines = lines.filter(l => /^\d+\.\s*.+/.test(l.trim())).length;
+    if (skellLines > lines.length * 0.5) return 'skell';
+    // Corpus Mate: tab-separated (>=3 columns) — must be AFTER LEAD/BNC checks above
+    const tabLines = lines.filter(l => l.split('\t').length >= 3).length;
+    if (tabLines > lines.length * 0.3) return 'corpus-mate';
+    return 'lsd';
+}
+
+
+// Numbered LSD lines that were recovered or left out in the last parse (shown under the stats bar)
+let lsdLineReport = { recovered: [], skipped: [] };
+
+function parseLSD(text, nodePattern) {
+    const candidates = [], misses = [], columnCounts = new Map();
+    nodeFrequencies = {};
+    lsdLineReport = { recovered: [], skipped: [] };
+    // Keep the original padding: LSD aligns the searched occurrence in one column.
+    // The same word may also occur in the left or right context.
+    let order = 0;
+    for (const line of text.split(/\r?\n/)) {
+        order++;
+        // A copied page may use a no-break space after the line number
+        const prefix = line.match(/^\s*(\d+)[ \t\u00A0]+/);
+        if (!prefix) continue;
+        const matches = [];
+        nodePattern.lastIndex = prefix[0].length;
+        let match;
+        while ((match = nodePattern.exec(line))) {
+            if (!match[0]) { nodePattern.lastIndex++; continue; }
+            matches.push({ index: match.index, node: match[0] });
+        }
+        const entry = { num: Number(prefix[1]), line, contentStart: prefix[0].length, matches, order };
+        if (!matches.length) { misses.push(entry); continue; }
+        candidates.push(entry);
+        for (const index of new Set(matches.map(m => m.index))) columnCounts.set(index, (columnCounts.get(index) || 0) + 1);
+    }
+    const dominant = [...columnCounts].sort((a, b) => b[1] - a[1])[0];
+    const alignedColumn = dominant && candidates.length >= 3 && dominant[1] >= candidates.length * 0.75 ? dominant[0] : null;
+    // LSD counted these lines as hits, but the node is not a separate word in them
+    // (e.g. joined to the next word). Look for it in the word at LSD's aligned column.
+    const loose = nodePattern.core ? new RegExp(nodePattern.core, 'i') : null;
+    for (const entry of misses) {
+        const { line } = entry;
+        let found = null;
+        if (loose && alignedColumn != null && line.length > alignedColumn) {
+            let start = alignedColumn;
+            while (start > entry.contentStart && /\S/.test(line[start - 1])) start--;
+            const word = line.slice(start).match(/^\S+/);
+            const hit = word && loose.exec(word[0]);
+            if (hit && hit[0]) found = { index: start + hit.index, node: hit[0] };
+        }
+        if (found) {
+            entry.matches = [found];
+            candidates.push(entry);
+            lsdLineReport.recovered.push(entry.num);
+        } else {
+            lsdLineReport.skipped.push(entry.num);
+        }
+    }
+    if (lsdLineReport.recovered.length) candidates.sort((a, b) => a.order - b.order);
+    return candidates.map(({ num, line, contentStart, matches }) => {
+        const match = matches.find(m => m.index === alignedColumn) || matches[0];
+        const node = match.node;
+        const lower = node.toLowerCase();
+        nodeFrequencies[lower] = (nodeFrequencies[lower] || 0) + 1;
+        return { num, left: line.slice(contentStart, match.index).trim(), node, right: line.slice(match.index + node.length).trim() };
+    });
+}
+
+function parseCorpusMate(text, nodePattern) {
+    const results = []; nodeFrequencies = {};
+    for (const line of text.trim().split('\n')) {
+        const parts = line.trim().split('\t');
+        if (parts.length >= 3) {
+            const num = parseInt(parts[0].match(/(\d+)/)?.[1]) || results.length + 1;
+            const [left, node, right] = parts.length >= 4 ? [parts[1], parts[2], parts[3]] : [parts[0].replace(/^\d+\s*/, ''), parts[1], parts[2]];
+            const nodeLower = node.trim().toLowerCase();
+            nodeFrequencies[nodeLower] = (nodeFrequencies[nodeLower] || 0) + 1;
+            results.push({ num, left: left.trim(), node: node.trim(), right: right.trim() });
+        }
+    }
+    return results;
+}
+
+// SKELL format: "1.sentence text" or "1. sentence text"
+function parseSKELL(text, nodePattern) {
+    const results = []; nodeFrequencies = {};
+    let lineNum = 0;
+    for (const line of text.trim().split('\n')) {
+        if (!line.trim()) continue;
+        // Match "123.text" or "123. text"
+        const m = line.trim().match(/^(\d+)\.\s*(.+)$/);
+        if (!m) continue;
+        const num = parseInt(m[1]);
+        const content = m[2].trim();
+        lineNum++;
+        nodePattern.lastIndex = 0;
+        const match = nodePattern.exec(content);
+        if (match) {
+            const nodeLower = match[0].toLowerCase();
+            nodeFrequencies[nodeLower] = (nodeFrequencies[nodeLower] || 0) + 1;
+            results.push({ num, left: content.substring(0, match.index).trim(), node: match[0], right: content.substring(match.index + match[0].length).trim() });
+        }
+    }
+    return results;
+}
+
+// Sketch Engine full export: tab-separated left\tnode\tright[\tsource\t...]
+function parseSketch(text, nodePattern) {
+    const results = []; nodeFrequencies = {};
+    let lineNum = 0;
+    for (const line of text.trim().split('\n')) {
+        if (!line.trim()) continue;
+        const parts = line.trim().split('\t');
+        if (parts.length >= 3) {
+            lineNum++;
+            // Detect if first column is a number (row index)
+            let left, node, right;
+            const firstIsNum = /^\d+$/.test(parts[0].trim());
+            if (firstIsNum && parts.length >= 4) {
+                [left, node, right] = [parts[1], parts[2], parts[3]];
+            } else if (firstIsNum) {
+                [left, node, right] = [parts[1], parts[2], parts[3] || ''];
+            } else {
+                [left, node, right] = [parts[0], parts[1], parts[2]];
+            }
+            const num = firstIsNum ? parseInt(parts[0]) : lineNum;
+            const nodeTrim = node.trim();
+            const nodeLower = nodeTrim.toLowerCase();
+            nodeFrequencies[nodeLower] = (nodeFrequencies[nodeLower] || 0) + 1;
+            results.push({ num, left: left.trim(), node: nodeTrim, right: right.trim() });
+        } else {
+            // Fallback: treat as full sentence and search for node pattern
+            nodePattern.lastIndex = 0;
+            const match = nodePattern.exec(line.trim());
+            if (match) {
+                lineNum++;
+                const content = line.trim();
+                const nodeLower = match[0].toLowerCase();
+                nodeFrequencies[nodeLower] = (nodeFrequencies[nodeLower] || 0) + 1;
+                results.push({ num: lineNum, left: content.substring(0, match.index).trim(), node: match[0], right: content.substring(match.index + match[0].length).trim() });
+            }
+        }
+    }
+    return results;
+}
+
+// Sketch Engine corpus export: "Reference | ...sentence with <coll>node</coll>..."
+// Also strips <s>, </s>, </s><s>, &amp; etc.
+function parseSketchColl(text) {
+    const results = []; nodeFrequencies = {};
+    let lineNum = 0;
+
+    // Strip XML/HTML sentence boundary tags and decode basic entities
+    function cleanSentence(s) {
+        return s
+            .replace(/<\/s>\s*<s>/g, ' ')   // sentence boundaries → space
+            .replace(/<\/?s>/g, ' ')          // lone <s> or </s>
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+    }
+
+    // Skip header until we hit actual data lines (containing <coll>)
+    for (const rawLine of text.split('\n')) {
+        const line = rawLine.trim();
+        if (!line || !line.includes('<coll>')) continue;
+
+        // Split reference from sentence on " | " or just take the whole line
+        const pipeIdx = line.indexOf(' | ');
+        const sentence = pipeIdx !== -1 ? line.substring(pipeIdx + 3) : line;
+
+        // Extract node word from <coll>...</coll>
+        const collMatch = sentence.match(/<coll>([\s\S]*?)<\/coll>/i);
+        if (!collMatch) continue;
+        const node = collMatch[1].trim();
+
+        // Split into left / node / right at the <coll> tag positions
+        const collStart = sentence.indexOf('<coll>');
+        const collEnd = sentence.indexOf('</coll>') + '</coll>'.length;
+        const leftRaw  = cleanSentence(sentence.substring(0, collStart));
+        const rightRaw = cleanSentence(sentence.substring(collEnd));
+
+        lineNum++;
+        const nodeLower = node.toLowerCase();
+        nodeFrequencies[nodeLower] = (nodeFrequencies[nodeLower] || 0) + 1;
+        results.push({ num: lineNum, left: leftRaw, node, right: rightRaw });
+    }
+    return results;
+}
+
+// ── BNCLab ──────────────────────────────────────────────────────────────────
+// Copy-paste TSV from BNCLab: Left\tNode\tRight\tCorpus
+// Header row is detected and skipped automatically.
+// Strip BNC spoken-corpus speaker labels: S1: S2: PS000: etc.
+function stripBNCSpeakers(text) {
+    // Remove codes like S1:  S2:  PS001:  (uppercase letter(s) + digits + colon + optional space)
+    return text.replace(/\b[A-Z]{1,3}\d{1,4}:\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// TSV exports may quote fields containing tabs, quotes or line breaks.
+// Do not trim the whole input: a leading tab is a valid empty left context.
+function readTSVRecords(text) {
+    const records = [];
+    let row = [], field = '', quoted = false;
+    text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"' && quoted) {
+            if (text[i + 1] === '"') { field += '"'; i++; }
+            else { quoted = false; }
+        } else if (ch === '"' && field === '') {
+            quoted = true;
+        } else if (!quoted && (ch === '\t' || ch === '\n')) {
+            row.push(field); field = '';
+            if (ch === '\n') { records.push(row); row = []; }
+        } else { field += ch; }
+    }
+    if (field || row.length) { row.push(field); records.push(row); }
+    return records;
+}
+
+function getBNCLabColumns(parts) {
+    const headers = parts.map(p => p.replace(/^\uFEFF/, '').trim().replace(/^["']+|["']+$/g, '').toLowerCase().replace(/\s+/g, ' '));
+    const index = (...names) => headers.findIndex(h => names.includes(h));
+    const columns = {
+        left: index('left', 'left context'), node: index('sequence', 'node'), right: index('right', 'right context'),
+        corpus: index('corpus', 'year'), speakerName: index('speaker name', 'speaker'),
+        speakerAge: index('speaker age', 'age'), speakerGender: index('speaker gender', 'gender', 'sex'),
+        speakerRegion: index('speaker region', 'region'), speakerClass: index('speaker social class', 'social class')
+    };
+    return columns.left >= 0 && columns.node >= 0 && columns.right >= 0 ? columns : null;
+}
+
+function findBNCLabHeader(text) {
+    for (const parts of readTSVRecords(text)) {
+        const columns = getBNCLabColumns(parts);
+        if (columns) return columns;
+    }
+    return null;
+}
+
+function parseBNCLab(text) {
+    const results = []; nodeFrequencies = {};
+    const records = readTSVRecords(text);
+    const headerIndex = records.findIndex(parts => getBNCLabColumns(parts));
+    let columns = headerIndex >= 0 ? getBNCLabColumns(records[headerIndex]) : {
+        left: 0, node: 1, right: 2, corpus: 3, speakerName: 4, speakerAge: 5, speakerGender: 6, speakerRegion: 7, speakerClass: 8
+    };
+    for (let i = headerIndex >= 0 ? headerIndex + 1 : 0; i < records.length; i++) {
+        const parts = records[i];
+        const repeatedHeader = getBNCLabColumns(parts);
+        if (repeatedHeader) { columns = repeatedHeader; continue; }
+        if (parts.length <= Math.max(columns.left, columns.node, columns.right)) continue;
+        const value = key => (parts[columns[key]] || '').trim();
+        const node = value('node');
+        if (!node) continue;
+        const corpus = value('corpus');
+        const gender = value('speakerGender');
+        const row = {
+            num: results.length + 1, left: stripBNCSpeakers(value('left')), node, right: stripBNCSpeakers(value('right')), corpus,
+            corpusYear: corpus.match(/\b(?:1994|2014)\b/)?.[0] || corpus || 'Unknown',
+            speakerName: value('speakerName'), speakerAge: value('speakerAge') || 'Unknown',
+            speakerGender: /^female$/i.test(gender) ? 'Female' : /^male$/i.test(gender) ? 'Male' : gender || 'Unknown',
+            speakerRegion: value('speakerRegion') || 'Unknown', speakerClass: value('speakerClass') || 'Unknown'
+        };
+        // Each export row is an occurrence. Identical wording is not a duplicate ID.
+        results.push(row);
+        const lower = node.toLowerCase();
+        nodeFrequencies[lower] = (nodeFrequencies[lower] || 0) + 1;
+    }
+    return results;
+}
+
+
+// ── CRA (Corpus of Research Articles 2007 via BNCLab) ────────────────────────
+// Identical TSV format to BNCLab; split from BNC purely for badge / labeling.
+// CRA 2007 uses same CSV structure as LEAD (Left,Center,Right,Corpus)
+function parseCRA(text) { return parseLEAD(text); }
+
+// ── LEAD (CSV or TSV) ────────────────────────────────────────────────────────
+// CSV file export: Left,Center,Right,Disciplines,...
+// Web UI paste:   Left\tCenter\tRight\tDisciplines\t...
+// Handles both, plus RFC-4180 quoting and BOM.
+function parseCSVLine(line) {
+    const result = [];
+    let inQuote = false, cur = '';
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+            if (inQuote && line[i + 1] === '"') { cur += '"'; i++; }
+            else { inQuote = !inQuote; }
+        } else if (ch === ',' && !inQuote) {
+            result.push(cur); cur = '';
+        } else { cur += ch; }
+    }
+    result.push(cur);
+    return result;
+}
+
+// Smart split: use tab if 3+ tabs present (web paste), otherwise CSV
+function smartSplit(line) {
+    const tabCount = (line.match(/\t/g) || []).length;
+    if (tabCount >= 2) return line.split('\t').map(s => s.trim());
+    return parseCSVLine(line);
+}
+
+function parseLEAD(text) {
+    const results = []; nodeFrequencies = {};
+    const cleaned = text.replace(/^\uFEFF/, '');
+    const lines = cleaned.split('\n');
+    // Find the header row (Left,Center,Right or Left\tCenter\tRight)
+    // May not be first line when pasting from the LEAD web interface
+    let headerIdx = -1;
+    for (let i = 0; i < lines.length && i < 80; i++) {
+        const lineClean = lines[i].trim();
+        if (!lineClean) continue;
+        const parts = smartSplit(lineClean);
+        if (parts.length >= 3) {
+            const c0 = parts[0].replace(/^["']+|["']+$/g, '').toLowerCase().trim();
+            const c1 = parts[1].replace(/^["']+|["']+$/g, '').toLowerCase().trim();
+            if (c0 === 'left' && (c1 === 'center' || c1 === 'node')) { headerIdx = i; break; }
+        }
+    }
+    // Parse data rows after the header; if no header found start from line 0
+    const startIdx = headerIdx >= 0 ? headerIdx + 1 : 0;
+    let lineNum = 0;
+    const seenContent = new Set();
+    for (let i = startIdx; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line.trim()) continue;
+        const parts = smartSplit(line);
+        if (parts.length < 3) continue;
+        // Skip any repeated header rows
+        const c0h = parts[0].replace(/^["']+|["']+$/g, '').toLowerCase().trim();
+        if (c0h === 'left') continue;
+        lineNum++;
+        const left       = parts[0].trim();
+        const node       = parts[1].trim();
+        const right      = parts[2].trim();
+        const discipline = parts[3] ? parts[3].trim() : '';
+        if (!node) continue;
+        const contentKey = left + '\x00' + node + '\x00' + right;
+        if (seenContent.has(contentKey)) continue;
+        seenContent.add(contentKey);
+        const nodeLower  = node.toLowerCase();
+        nodeFrequencies[nodeLower] = (nodeFrequencies[nodeLower] || 0) + 1;
+        results.push({ num: lineNum, left, node, right, corpus: discipline });
+    }
+    return results;
+}
+
+// ── LEAD CSV file upload handler ─────────────────────────────────────────────
+function loadLeadCSV(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        document.getElementById('rawInput').value = e.target.result;
+        document.getElementById('bncFileInfo').style.display = 'none';
+        // Auto-switch source selector
+        const sel = document.getElementById('dataSource');
+        if (sel.value === 'auto' || sel.value === 'lead') sel.value = 'lead';
+        const info = document.getElementById('leadFileInfo');
+        info.textContent = `✔ ${file.name} (${(file.size/1024).toFixed(1)} KB) loaded`;
+        info.style.display = 'block';
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
+function parseAndDisplay() {
+    const rawInput = document.getElementById('rawInput').value;
+    let nodeInput = document.getElementById('nodeWord').value.trim();
+    if (!rawInput.trim()) { alert('Enter data'); return; }
+
+    // "source" = what the user has selected (used for the badge)
+    const selectedSource = document.getElementById('dataSource').value;
+    // "parserSource" = the actual data format (always auto-detected)
+    // For 'auto' we trust detectSource directly.
+    // For manual selections we also auto-detect so that pasting page content
+    // still picks the right parser, even if the dropdown disagrees.
+    const detectedSource = detectSource(rawInput);
+    // If the user explicitly chose a structural format (bnc-lab, lead, cra, sketch-coll,
+    // corpus-mate, skell, lsd) and that detection matches a "column-based" source,
+    // prefer manual selection — BUT only when the detected source is the same family.
+    // For mismatches (e.g. selected=lead but data looks like lsd), trust the detector.
+    const columnBased = new Set(['bnc-lab', 'lead', 'cra', 'sketch-coll', 'corpus-mate']);
+    let parserSource;
+    if (selectedSource === 'auto') {
+        parserSource = detectedSource;
+    } else if (columnBased.has(selectedSource) && columnBased.has(detectedSource)) {
+        // Both manual choice and detected agree it's a column-based format.
+        // Use the manual choice so the user's explicit pick is respected.
+        parserSource = selectedSource;
+    } else if (columnBased.has(selectedSource) && !columnBased.has(detectedSource)) {
+        // User picked a column-based format but data looks like LSD/SKELL — trust detector.
+        parserSource = detectedSource;
+    } else {
+        parserSource = selectedSource;
+    }
+    // "source" used for the badge = manual selection (or detected if auto)
+    const source = selectedSource === 'auto' ? detectedSource : selectedSource;
+
+    // Column-based formats read the node word from the data itself
+    const nodeReadFromData = columnBased.has(parserSource);
+    if (!nodeInput && !nodeReadFromData) { alert('Enter node word(s)'); return; }
+    const useAlternatives = document.getElementById('altSyntax')?.checked ?? true;
+    const nodePattern = nodeInput ? createNodePattern(nodeInput, useAlternatives) : null;
+    lsdLineReport = { recovered: [], skipped: [] };
+    concordanceData = parserSource === 'corpus-mate'  ? parseCorpusMate(rawInput, nodePattern)
+                    : parserSource === 'skell'         ? parseSKELL(rawInput, nodePattern)
+                    : parserSource === 'sketch-coll'   ? parseSketchColl(rawInput)
+                    : parserSource === 'bnc-lab'       ? parseBNCLab(rawInput)
+                    : parserSource === 'cra'           ? parseCRA(rawInput)
+                    : parserSource === 'lead'          ? parseLEAD(rawInput)
+                    : parseLSD(rawInput, nodePattern);
+
+    // Numbered LSD occurrences remain distinct, even when the wording is identical.
+    // Repeated copies of the same numbered occurrence can still be removed.
+    const seenRows = new Set();
+    const seenNums = new Set();
+    concordanceData = concordanceData.filter(row => {
+        if (parserSource === 'bnc-lab') return true;
+        const key = JSON.stringify(parserSource === 'lsd'
+            ? [row.num, row.left, row.node, row.right]
+            : [row.left, row.node, row.right]);
+        if (seenRows.has(key)) return false;
+        seenRows.add(key);
+        if (parserSource !== 'lsd' && row.num != null) {
+            if (seenNums.has(row.num)) return false;
+            seenNums.add(row.num);
+        }
+        return true;
+    });
+
+    // Count all retained corpus occurrences
+    nodeFrequencies = {};
+    concordanceData.forEach(row => {
+        const k = row.node.toLowerCase();
+        nodeFrequencies[k] = (nodeFrequencies[k] || 0) + 1;
+    });
+
+    // For sources that embed node in data, auto-fill nodeWord ONLY when the field is empty
+    if (columnBased.has(parserSource) && !nodeInput && Object.keys(nodeFrequencies).length > 0) {
+        const topNode = Object.entries(nodeFrequencies).sort((a,b) => b[1]-a[1])[0][0];
+        document.getElementById('nodeWord').value = topNode;
+        nodeInput = topNode;
+    }
+
+    activeSource = parserSource;
+    activeSort = null;
+    selectedRows.clear();
+    document.getElementById('contextFilterText').value = '';
+    document.getElementById('sortWordsBar').style.display = 'none';
+    originalData = [...concordanceData];
+    setupBNCFilters();
+    displayedData = [...concordanceData];
+    currentNgramFilter = null;
+    createNodeVariantPatterns();
+    if (concordanceData.length === 0) {
+        refreshFilteredData();
+        document.getElementById('statsBar').style.display = 'none';
+        document.getElementById('lsdLineNote').style.display = 'none';
+        alert('No matches found for "' + nodeInput + '".'); return;
+    }
+    document.getElementById('statsBar').style.display = 'flex';
+    document.getElementById('totalLines').textContent = concordanceData.length;
+    document.getElementById('nodeWordDisplay').textContent = nodeInput;
+    const sourceBadges = {
+        'lsd':          '<span style="color:#2e7d32;border:1px solid #2e7d32;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">LSD</span>',
+        'corpus-mate':  '<span style="color:#1a73e8;border:1px solid #1a73e8;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">CM</span>',
+        'skell':        '<span style="color:#7b1fa2;border:1px solid #7b1fa2;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">SKELL</span>',
+        'sketch-coll':  '<span style="color:#e65100;border:1px solid #e65100;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">Sketch</span>',
+        'bnc-lab':      '<span style="color:#00695c;border:1px solid #00695c;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">BNC</span>',
+        'cra':          '<span style="color:#0277bd;border:1px solid #0277bd;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">CRA</span>',
+        'lead':         '<span style="color:#6a1b9a;border:1px solid #6a1b9a;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">LEAD</span>'
+    };
+    document.getElementById('detectedSource').innerHTML = sourceBadges[parserSource] || sourceBadges['lsd'];
+    showLsdLineNote(parserSource);
+    refreshFilteredData();
+}
+
+function showLsdLineNote(parserSource) {
+    const note = document.getElementById('lsdLineNote');
+    if (!note) return;
+    const list = nums => nums.slice(0, 20).map(n => '#' + n).join(', ') + (nums.length > 20 ? ', …' : '');
+    const parts = [];
+    if (parserSource === 'lsd') {
+        const { recovered, skipped } = lsdLineReport;
+        if (recovered.length) parts.push(`${recovered.length} line(s) contain the node only inside a longer word and were kept: ${list(recovered)}`);
+        if (skipped.length) parts.push(`${skipped.length} numbered line(s) do not contain the node and were left out: ${list(skipped)}`);
+    }
+    note.textContent = parts.join(' / ');
+    note.style.display = parts.length ? 'block' : 'none';
+}
+
+function getPositionIndex(pos) { return ['L5','L4','L3','L2','L1','Node','R1','R2','R3','R4','R5'].indexOf(pos); }
+
+function getWordColor(wordPos) {
+    const bluePos = document.getElementById('bluePos').value, redPos = document.getElementById('redPos').value, greenPos = document.getElementById('greenPos').value;
+    const blueRange = document.getElementById('blueRange').checked, redRange = document.getElementById('redRange').checked, greenRange = document.getElementById('greenRange').checked;
+    const posIdx = getPositionIndex(wordPos), blueIdx = getPositionIndex(bluePos), redIdx = getPositionIndex(redPos), greenIdx = getPositionIndex(greenPos);
+    if (wordPos === redPos) return 'w-red';
+    if (wordPos === bluePos) return 'w-blue';
+    if (wordPos === greenPos) return 'w-green';
+    if (redRange && redPos !== 'Node') { if (redPos.startsWith('L') && wordPos.startsWith('L') && posIdx <= redIdx) return 'w-red'; if (redPos.startsWith('R') && wordPos.startsWith('R') && posIdx >= 6 && posIdx <= redIdx) return 'w-red'; }
+    if (blueRange && bluePos !== 'Node') { if (bluePos.startsWith('L') && wordPos.startsWith('L') && posIdx <= blueIdx) return 'w-blue'; if (bluePos.startsWith('R') && wordPos.startsWith('R') && posIdx >= 6 && posIdx <= blueIdx) return 'w-blue'; }
+    if (greenRange && greenPos !== 'Node') { if (greenPos.startsWith('L') && wordPos.startsWith('L') && posIdx <= greenIdx) return 'w-green'; if (greenPos.startsWith('R') && wordPos.startsWith('R') && posIdx >= 6 && posIdx <= greenIdx) return 'w-green'; }
+    return 'w-black';
+}
+
+function colorizeWords(words, side, highlightIndices = null) {
+    return words.map((word, idx) => {
+        let pos;
+        if (side === 'left') { const fromEnd = words.length - idx; pos = fromEnd <= 5 ? 'L' + fromEnd : null; }
+        else { const fromStart = idx + 1; pos = fromStart <= 5 ? 'R' + fromStart : null; }
+        const colorClass = pos ? getWordColor(pos) : 'w-black';
+        if (highlightIndices && highlightIndices.has(idx)) {
+            return `<span class="${colorClass} w-hl">${escapeHtml(word)}</span>`;
+        }
+        return `<span class="${colorClass}">${escapeHtml(word)}</span>`;
+    }).join(' ');
+}
+
+// Compute which word indices to highlight for the context search keyword
+function getHighlightIndices(words, searchTokens, wordLimit, side, matchType) {
+    let effectiveStart = 0;
+    let effectiveWords = words;
+    if (wordLimit) {
+        if (side === 'left') {
+            effectiveStart = Math.max(0, words.length - wordLimit);
+            effectiveWords = words.slice(effectiveStart);
+        } else {
+            effectiveWords = words.slice(0, wordLimit);
+        }
+    }
+    const highlighted = new Set();
+    const lowerWords = effectiveWords.map(w => w.toLowerCase().replace(/[.,;:!?"'()[\]{}]/g, ''));
+    for (let i = 0; i <= lowerWords.length - searchTokens.length; i++) {
+        let match;
+        if (matchType === 'exact') {
+            match = searchTokens.every((tok, j) => lowerWords[i + j] === tok);
+        } else {
+            match = searchTokens.every((tok, j) => lowerWords[i + j].includes(tok));
+        }
+        if (match) {
+            for (let j = 0; j < searchTokens.length; j++) highlighted.add(effectiveStart + i + j);
+        }
+    }
+    return highlighted;
+}
+
+function renderConcordance() {
+    const tbody = document.getElementById('concordanceBody');
+    if (displayedData.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No matching lines</td></tr>'; updateDeleteBar(); return; }
+    document.getElementById('thLeft').style.width = colWidths.left + 'px';
+    document.getElementById('thNode').style.width = colWidths.node + 'px';
+    document.getElementById('thRight').style.width = colWidths.right + 'px';
+    let html = '';
+    // Context search highlight setup
+    const cfText = document.getElementById('contextFilterText').value.trim().toLowerCase();
+    const cfScope = document.getElementById('contextFilterScope').value;
+    const cfWordLimitVal = document.getElementById('contextFilterWords').value;
+    const cfWordLimit = cfWordLimitVal ? parseInt(cfWordLimitVal) : null;
+    const cfMatchType = document.getElementById('contextFilterMatch').value;
+    const cfTokens = cfText ? cfText.split(/\s+/).filter(Boolean) : [];
+
+    displayedData.forEach((row, idx) => {
+        const leftWords = row.left.trim().split(/\s+/).filter(w => w);
+        const rightWords = row.right.trim().split(/\s+/).filter(w => w);
+        const selClass = selectedRows.has(idx) ? ' row-selected' : '';
+        // Compute orange highlight indices for context search
+        let leftHL = null, rightHL = null;
+        if (cfTokens.length > 0) {
+            if (cfScope === 'left' || cfScope === 'both') leftHL = getHighlightIndices(leftWords, cfTokens, cfWordLimit, 'left', cfMatchType);
+            if (cfScope === 'right' || cfScope === 'both') rightHL = getHighlightIndices(rightWords, cfTokens, cfWordLimit, 'right', cfMatchType);
+        }
+        // ⑤ Wrap left/right in scrollable divs
+        const leftHtml = `<div class="cell-scroll-left" id="csl-${idx}">${colorizeWords(leftWords, 'left', leftHL)}</div>`;
+        const rightHtml = `<div class="cell-scroll-right">${colorizeWords(rightWords, 'right', rightHL)}</div>`;
+        const metadata = activeSource === 'bnc-lab' ? `Corpus: ${row.corpus || 'Unknown'} | Speaker: ${row.speakerName || 'Unknown'} | Age: ${row.speakerAge} | Gender: ${row.speakerGender} | Region: ${row.speakerRegion} | Social class: ${row.speakerClass}` : '';
+        html += `<tr title="${escapeHtml(metadata).replace(/"/g, '&quot;')}" id="conc-row-${idx}" data-idx="${idx}" class="${selClass}" onclick="toggleRowSelection(${idx})"><td class="col-num">${row.num}</td><td class="col-left" style="width:${colWidths.left}px;">${leftHtml}</td><td class="col-node" style="width:${colWidths.node}px;"><span class="${getWordColor('Node')}">${escapeHtml(row.node)}</span></td><td class="col-right" style="width:${colWidths.right}px;">${rightHtml}</td></tr>`;
+    });
+    tbody.innerHTML = html;
+    // ⑤ Auto-scroll left context to rightmost position (L1 closest to node)
+    document.querySelectorAll('.cell-scroll-left').forEach(el => { el.scrollLeft = el.scrollWidth; });
+    updateDeleteBar();
+}
+
+function escapeHtml(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function normalizeForMatch(text) { return String(text || '').toLowerCase().replace(/[.,;:!?"'()[\]{}]/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+function filterConcordanceByNgram(ngramText) {
+    if (!originalData.length || !normalizeForMatch(ngramText)) return;
+    currentNgramFilter = ngramText;
+    refreshFilteredData({ recalculateNgrams: false });
+    document.getElementById('concordanceBody').scrollTop = 0;
+    const target = document.getElementById('concordanceResults');
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateNgramSelection() {
+    document.getElementById('ngramContainer').querySelectorAll('.ngram-item.clickable').forEach(item => {
+        item.setAttribute('aria-pressed', String(item.getAttribute('data-ngram') === currentNgramFilter));
+    });
+}
+
+function scrollToNgrams() {
+    const target = document.getElementById('ngramSection');
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearNgramFilter() {
+    currentNgramFilter = null;
+    refreshFilteredData({ recalculateNgrams: false });
+}
+
+function isPunctuation(w) { return /^[.,;:!?"'()[\]{}\-–—…]+$/.test(w); }
+function stripPunct(w) { return w.replace(/^[.,;:!?"'()[\]{}\-–—…]+|[.,;:!?"'()[\]{}\-–—…]+$/g, ''); }
+
+function getWordAtPosition(text, pos, fromEnd = false) {
+    // Split then remove pure-punctuation tokens and strip leading/trailing punct from words
+    const words = text.trim().split(/\s+/).filter(w => w && !isPunctuation(w)).map(stripPunct).filter(w => w);
+    if (fromEnd) {
+        return words[words.length - pos] || '';
+    } else {
+        return words[pos - 1] || '';
+    }
+}
+
+function applySorting() {
+    const col = document.getElementById('sortColumn').value, pos = parseInt(document.getElementById('sortPosition').value) || 1, order = document.getElementById('sortOrder').value;
+    
+    activeSort = { col, pos, order };
+    selectedRows.clear();
+    // Calculate word frequencies at the sort position
+    const wordCounts = {};
+    displayedData.forEach(row => {
+        let w;
+        if (col === 'left') {
+            w = getWordAtPosition(row.left, pos, true);
+        } else if (col === 'node') {
+            w = getWordAtPosition(row.node, pos, false);
+        } else {
+            w = getWordAtPosition(row.right, pos, false);
+        }
+        const wClean = w ? stripPunct(w.toLowerCase()) : '';
+        if (wClean && !isPunctuation(wClean)) wordCounts[wClean] = (wordCounts[wClean] || 0) + 1;
+    });
+    
+    displayedData.sort((a, b) => {
+        let wa, wb;
+        if (col === 'left') { 
+            wa = getWordAtPosition(a.left, pos, true); 
+            wb = getWordAtPosition(b.left, pos, true); 
+        } else if (col === 'node') { 
+            wa = getWordAtPosition(a.node, pos, false); 
+            wb = getWordAtPosition(b.node, pos, false); 
+        } else { 
+            wa = getWordAtPosition(a.right, pos, false); 
+            wb = getWordAtPosition(b.right, pos, false); 
+        }
+        return wa.toLowerCase().localeCompare(wb.toLowerCase());
+    });
+    if (order === 'desc') displayedData.reverse();
+    
+    showSortWordFrequencies(col, pos, wordCounts);
+    renderConcordance();
+    updatePrompt();
+}
+
+function showSortWordFrequencies(col, pos, wordCounts) {
+    const bar = document.getElementById('sortWordsBar');
+    // For all columns including node, show individual words with their frequencies, sorted by frequency
+    bar.innerHTML = `<b>${col.toUpperCase()} ${pos}:</b> ` + Object.entries(wordCounts).sort((a,b)=>b[1]-a[1]).slice(0,25).map(([w,c])=>`<span class="sort-word-item">${escapeHtml(w)} (${c})</span>`).join('');
+    bar.style.display = 'flex';
+}
+
+function clearSorting() {
+    activeSort = null;
+    document.getElementById('sortWordsBar').style.display = 'none';
+    refreshFilteredData();
+}
+
+const STOP_WORDS = new Set(['a','an','the','of','in','on','at','to','for','with','by','from','as','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','shall','can','and','or','but','not','it','its','this','that','these','those','which','who','what','when','where','how','if','then','so','about','into','through','during','before','after','above','below','between','each','no','nor','than','too','very','also','there','their','they','we','our','us','i','my','you','your','he','she','him','her','his']);
+
+function getNgramSettings() {
+    return {
+        n: Math.min(8, Math.max(1, parseInt(document.getElementById('ngramN').value) || 2)),
+        includeNode: document.getElementById('includeNode').checked,
+        context: document.getElementById('ngramContext').value,
+        nodePos: document.getElementById('nodePosition').value,
+        minFreq: Math.max(1, parseInt(document.getElementById('minFreq').value) || 1),
+        useStopWords: document.getElementById('stopWordExclude').checked
+    };
+}
+
+function tokenizeNgramText(text) {
+    return String(text || '').toLowerCase().replace(/[.,;:!?"'()[\]{}]/g, ' ').split(/\s+/).filter(Boolean);
+}
+
+function getRowNgrams(row, settings) {
+    const { n, includeNode, context, nodePos, useStopWords } = settings;
+    const left = context === 'right' ? [] : tokenizeNgramText(row.left);
+    const node = tokenizeNgramText(row.node);
+    const right = context === 'left' ? [] : tokenizeNgramText(row.right);
+    const words = [...left, ...node, ...right];
+    const nodeStart = left.length;
+    const nodeEnd = nodeStart + node.length; // exclusive
+    const found = new Set();
+    if (includeNode && (!node.length || node.length > n)) return found;
+
+    // Require the complete central node span. For Left this fixes the window's
+    // end at the node; for Right it fixes the start. Both also permits a span
+    // across both sides. Context occurrences of the same spelling are not nodes.
+    const firstStart = includeNode ? Math.max(0, nodeEnd - n) : 0;
+    const lastStart = includeNode ? Math.min(nodeStart, words.length - n) : words.length - n;
+    for (let start = firstStart; start <= lastStart; start++) {
+        const end = start + n;
+        if (includeNode) {
+            if (nodePos === 'first' && start !== nodeStart) continue;
+            if (nodePos === 'last' && end !== nodeEnd) continue;
+        }
+        const window = words.slice(start, end);
+        if (useStopWords && window.some((word, offset) => {
+            const index = start + offset;
+            return (index < nodeStart || index >= nodeEnd) && STOP_WORDS.has(word);
+        })) continue;
+        // Frequency is the number of concordance lines, not repeated mentions
+        // inside a line. Share this exact membership test with concordance clicks.
+        found.add(window.join(' '));
+    }
+    return found;
+}
+
+function calculateNgrams({ refreshConcordance = true } = {}) {
+    const settings = getNgramSettings();
+    document.getElementById('nodePosition').disabled = !settings.includeNode;
+    const counts = new Map();
+    for (const row of ngramBaseData) {
+        for (const text of getRowNgrams(row, settings)) counts.set(text, (counts.get(text) || 0) + 1);
+    }
+    currentNgrams = [...counts].filter(([, count]) => count >= settings.minFreq).map(([text, count]) => ({ text, count }));
+    const previousFilter = currentNgramFilter;
+    // A changed analysis setting must not leave a stale phrase filtering the table.
+    if (currentNgramFilter && !currentNgrams.some(item => item.text === currentNgramFilter)) currentNgramFilter = null;
+    renderNgrams();
+    if (refreshConcordance || previousFilter !== currentNgramFilter) refreshFilteredData({ recalculateNgrams: false });
+}
+
+function renderNgrams() {
+    const container = document.getElementById('ngramContainer');
+    if (currentNgrams.length === 0) {
+        container.innerHTML = `<div class="empty-state">${ngramBaseData.length ? 'No N-grams match these settings.' : 'N-grams appear here'}</div>`;
+        return;
+    }
+    
+    // Apply n-gram filter
+    const filterText = document.getElementById('ngramFilter').value.trim().toLowerCase();
+    const matchType = document.getElementById('ngramMatchType').value;
+    const excludeMode = document.getElementById('ngramExclude').checked;
+    
+    let filteredNgrams = [...currentNgrams];
+    if (filterText) {
+        filteredNgrams = currentNgrams.filter(item => {
+            const ngramLower = item.text.toLowerCase();
+            let matches = false;
+            if (matchType === 'exact') {
+                // Check if any word in the n-gram exactly matches the filter text
+                const ngramWords = ngramLower.split(/\s+/);
+                matches = ngramWords.some(word => word === filterText);
+            } else { // partial
+                matches = ngramLower.includes(filterText);
+            }
+            return excludeMode ? !matches : matches;
+        });
+    }
+    
+    const sort = document.getElementById('ngramSort').value;
+    if (sort === 'frequency') filteredNgrams.sort((a, b) => b.count - a.count); 
+    else filteredNgrams.sort((a, b) => a.text.localeCompare(b.text));
+    
+    if (filteredNgrams.length === 0) {
+        container.innerHTML = '<div class="empty-state">No matching n-grams</div>';
+        return;
+    }
+    
+    container.innerHTML = filteredNgrams.slice(0, 150).map(item => {
+        const txt = highlightNodeVariants(item.text);
+        const pressed = item.text === currentNgramFilter;
+        return `<button type="button" class="ngram-item clickable" aria-pressed="${pressed}" data-ngram="${escapeHtml(item.text).replace(/"/g, '&quot;')}"><span class="ngram-text">${txt}</span><span class="ngram-count">${item.count}</span></button>`;
+    }).join('');
+    
+    container.querySelectorAll('.ngram-item.clickable').forEach(el => {
+        el.addEventListener('click', () => { 
+            filterConcordanceByNgram(el.getAttribute('data-ngram')); 
+        });
+    });
+}
+
+function filterNgrams() {
+    renderNgrams();
+}
+
+function clearNgramFilterInput() {
+    document.getElementById('ngramFilter').value = '';
+    document.getElementById('ngramMatchType').value = 'exact';
+    document.getElementById('ngramExclude').checked = false;
+    renderNgrams();
+}
+
+function toggleNodeFreq() {
+    const freqBar = document.getElementById('nodeFreqBar');
+    const toggleBtn = document.querySelector('#nodeFreqToggle button');
+    
+    if (freqBar.classList.contains('expanded')) {
+        freqBar.classList.remove('expanded');
+        toggleBtn.textContent = 'Show More';
+    } else {
+        freqBar.classList.add('expanded');
+        toggleBtn.textContent = 'Show Less';
+    }
+}
+
+function updatePrompt() {
+    const nodeWord = document.getElementById('nodeWord').value || '[NODE WORD]';
+    const count = displayedData.length;
+    const lang = document.getElementById('outputLang').value;
+    const promptType = document.getElementById('promptType').value;
+    const allLines = displayedData.map(r => `${r.left.trim()} [${r.node}] ${r.right.trim()}`).join('\n');
+    
+    if (lang === 'ja') {
+        if (promptType === 'detailed') {
+            document.getElementById('aiPrompt').value = `あなたはコーパス言語学者であり、科学研究論文執筆を専門とするEAP/ESP（学術英語・専門英語）指導者です。
+
+【課題】
+以下のKWICラインのみを使用して、指定されたノードワードを分析してください。
+これらの行を小規模コーパスサンプルとして扱ってください。
+外部知識は使用しないでください。例を創作しないでください。
+
+【ノードワード】${nodeWord}
+
+以下の固定構造と順序で分析結果を出力してください：
+
+────────────────────────
+1. 文法パターン（例示的なパターン、網羅的ルールではない）
+
+ノードワードが出現する反復的な文法パターンを特定してください。
+各パターンについて：短い構造ラベル、簡潔な説明、KWICラインから1〜3個の代表例を直接引用
+
+【重要】以下の文法要素について必ず分析してください：
+
+■ 過去分詞（done形）の働き：
+  - 完了形（have/has/had done）として使用
+  - 受動態（be動詞 + done）として使用
+  - 形容詞的用法（名詞を修飾）：例）the completed study
+  - 分詞構文（副詞的用法）：例）Done carefully, the experiment...
+
+■ 現在分詞/動名詞（doing形）の働き：
+  - 動名詞（名詞的用法）：主語・目的語・補語として使用
+  - 形容詞的用法（名詞を修飾）：例）the developing countries
+  - 分詞構文（副詞的用法）：例）Using this method, we...
+  - 進行形（be動詞 + doing）として使用
+
+■ 不定詞（to + 動詞）の用法：
+  - 名詞的用法：主語・目的語・補語として使用
+  - 形容詞的用法：名詞を修飾（例：the ability to adapt）
+  - 副詞的用法：目的・結果・原因など（例：in order to understand）
+
+■ 文型分析（該当する場合）：
+  - 第1文型（SV）：主語 + 動詞
+  - 第2文型（SVC）：主語 + 動詞 + 補語
+  - 第3文型（SVO）：主語 + 動詞 + 目的語
+  - 第4文型（SVOO）：主語 + 動詞 + 間接目的語 + 直接目的語
+  - 第5文型（SVOC）：主語 + 動詞 + 目的語 + 補語
+
+■ ノードワードの統語的役割：
+  - 主語（S）として機能
+  - 目的語（O）として機能
+  - 補語（C）として機能
+  - 前置詞の目的語として機能
+  - 修飾語句の一部として機能
+
+推奨パターンタイプ：
+a. 前置修飾名詞句（形容詞/分詞 + node、複合修飾語）
+b. 複雑な名詞句（複数前置修飾語、node + of句等の後置修飾）
+c. 前置詞パターン（in/across/between/to + node）
+d. 動詞関連パターン（nodeが主語/目的語/補語）
+e. 数量・測定パターン（数値、範囲、パーセンテージ）
+f. 等位接続パターン（node + and + node/他の名詞）
+g. 挿入・同格パターン（略語、識別子、括弧内説明）
+
+注意：完全性を主張しないこと。1〜2回のみ出現するパターンは「低頻度」とラベル付け。
+
+────────────────────────
+2. 研究談話における機能・意味
+
+主要な文法パターンを典型的な談話機能にマッピング：
+実験対象、作用の場所・プロセス、分類・グループ化、測定・比較単位など
+生物学的・技術的説明ではなく、言語的・修辞的機能に焦点を当てる。
+
+────────────────────────
+3. コロケーション
+
+- 左コロケート（L1〜L3）：機能別に分類（タイプ、条件/処理、組織/生物、評価的など）
+- 右コロケート（R1〜R3）：動詞、前置詞、補語
+- 反復的な複数語単位と定型表現パターンを特定
+
+────────────────────────
+4. 使用傾向
+
+典型的なレジスターとジャンル、抽象度、修飾の密度と複雑さについてコメント。
+
+────────────────────────
+5. 学術ライティングにおける注意点
+
+データで観察される一般的なリスク：
+- 冠詞の使用（裸の複数形 vs 定冠詞付き）
+- 可算性の問題
+- 曖昧または過度に一般的な参照
+- 擬人化または非形式的な動詞選択
+- 文法形式の誤用（分詞、不定詞、文型など）
+
+────────────────────────
+6. 類義語・関連表現
+
+部分的に重複する用語、より抽象的な言い換え、置換が適切でない場合についてのメモ。
+
+────────────────────────
+【フォーマットルール】
+- 箇条書きと簡潔な説明を使用
+- KWICラインに表示されている通りに例を正確に引用
+- 不確実な一般化は「暫定的」とマーク
+- データでサポートされていない例や解釈を追加しない
+
+【KWICデータ】（${count}行）
+${allLines}`;
+        } else {
+            document.getElementById('aiPrompt').value = `あなたはコーパス言語学者であり、科学研究論文執筆を専門とするEAP/ESP（学術英語・専門英語）指導者です。
+
+【課題】
+以下のKWICラインのみを使用して、指定されたノードワードを分析してください。
+これらの行を小規模コーパスサンプルとして扱ってください。
+外部知識は使用しないでください。例を創作しないでください。
+
+【ノードワード】${nodeWord}
+
+以下の固定構造と順序で分析結果を出力してください：
+
+────────────────────────
+1. 文法パターン
+
+ノードワードが出現する反復的な文法パターンを特定してください。
+各パターンについて：短い構造ラベル、簡潔な説明、KWICラインから1〜3個の代表例を直接引用
+
+────────────────────────
+2. 研究談話における機能・意味
+
+主要な文法パターンの談話機能を説明してください。
+
+────────────────────────
+3. コロケーション
+
+- 左コロケート（L1〜L3）：機能別に分類
+- 右コロケート（R1〜R3）：機能別に分類
+- 反復的な複数語単位と定型表現パターンを特定
+
+────────────────────────
+4. 使用傾向
+
+典型的なレジスターとジャンル、抽象度、修飾の密度と複雑さについてコメント。
+
+────────────────────────
+5. 学術ライティングにおける注意点
+
+データで観察される一般的なリスクを特定してください。
+
+────────────────────────
+6. 類義語・関連表現
+
+部分的に重複する用語、より抽象的な言い換え、置換が適切でない場合についてのメモ。
+
+────────────────────────
+【フォーマットルール】
+- 箇条書きと簡潔な説明を使用
+- KWICラインに表示されている通りに例を正確に引用
+- 不確実な一般化は「暫定的」とマーク
+- データでサポートされていない例や解釈を追加しない
+
+【KWICデータ】（${count}行）
+${allLines}`;
+        }
+    } else {
+        if (promptType === 'detailed') {
+            document.getElementById('aiPrompt').value = `You are a corpus linguist and EAP/ESP instructor specializing in scientific research writing.
+
+Task:
+Analyze the node word specified below using ONLY the KWIC lines provided.
+Treat the lines as a small corpus sample. Do NOT use external knowledge.
+Do NOT invent examples.
+
+Node word: ${nodeWord}
+
+Output the analysis in the following fixed structure and order:
+
+────────────────────────
+1. Grammatical patterns (illustrative examples, NOT exhaustive rules)
+
+Identify recurrent grammatical patterns in which the node word appears.
+For each pattern: short structural label, brief explanation, 1-3 representative examples quoted directly from KWIC lines.
+
+**IMPORTANT** Always analyze the following grammatical elements:
+
+■ Past Participle (done form) Functions:
+  - Perfect aspect (have/has/had done)
+  - Passive voice (be + done)
+  - Adjectival use (modifying nouns): e.g., the completed study
+  - Participial clause (adverbial use): e.g., Done carefully, the experiment...
+
+■ Present Participle/Gerund (doing form) Functions:
+  - Gerund (nominal use): as subject, object, or complement
+  - Adjectival use (modifying nouns): e.g., the developing countries
+  - Participial clause (adverbial use): e.g., Using this method, we...
+  - Progressive aspect (be + doing)
+
+■ Infinitive (to + verb) Uses:
+  - Nominal use: as subject, object, or complement
+  - Adjectival use: modifying nouns (e.g., the ability to adapt)
+  - Adverbial use: purpose, result, reason (e.g., in order to understand)
+
+■ Sentence Pattern Analysis (where applicable):
+  - Type 1 (SV): Subject + Verb
+  - Type 2 (SVC): Subject + Verb + Complement
+  - Type 3 (SVO): Subject + Verb + Object
+  - Type 4 (SVOO): Subject + Verb + Indirect Object + Direct Object
+  - Type 5 (SVOC): Subject + Verb + Object + Complement
+
+■ Syntactic Role of Node Word:
+  - Functions as Subject (S)
+  - Functions as Object (O)
+  - Functions as Complement (C)
+  - Functions as object of preposition
+  - Functions as part of modifier phrase
+
+Suggested pattern types:
+a. Premodified noun phrases (adjective/participle + node, compound modifiers)
+b. Complex noun phrases (multiple premodifiers, node + postmodifying PP)
+c. Prepositional patterns (in/across/between/to + node)
+d. Verb-related patterns (node as subject/object/complement)
+e. Quantification and measurement patterns
+f. Coordination patterns (node + and + node/other nouns)
+g. Parenthetical or appositive patterns
+
+Note: Do NOT claim completeness. Label low-frequency patterns as "tentative".
+
+────────────────────────
+2. Functions / meanings in research discourse
+
+Map the major grammatical patterns to typical discourse functions:
+experimental target, site of action/process, classification/grouping, measurement/comparison unit, etc.
+Focus on linguistic and rhetorical function, not biological/technical explanation.
+
+────────────────────────
+3. Collocations
+
+- Left collocates (L1-L3): classify by function (type, condition/treatment, tissue/organism, evaluative)
+- Right collocates (R1-R3): verbs, prepositions, complements
+- Identify recurrent multiword units and phraseological patterns
+
+────────────────────────
+4. Usage tendencies
+
+Comment on: typical register/genre, level of abstraction, density and complexity of modification.
+
+────────────────────────
+5. Points of caution in academic writing
+
+Identify common risks observed in the data:
+- article use (bare plural vs definite reference)
+- countability issues
+- vague or overgeneral reference
+- anthropomorphic or informal verb choices
+- misuse of grammatical forms (participles, infinitives, sentence patterns)
+
+────────────────────────
+6. Near-synonyms and related expressions
+
+Partially overlapping terms, more abstract paraphrases, notes on when substitution is NOT appropriate.
+
+────────────────────────
+Formatting rules:
+- Use bullet points and concise explanations
+- Quote examples exactly as they appear in the KWIC lines
+- Mark uncertain generalizations as "tentative"
+- Do NOT add examples not supported by the data
+
+KWIC data (${count} lines):
+${allLines}`;
+        } else {
+            document.getElementById('aiPrompt').value = `You are a corpus linguist and EAP/ESP instructor specializing in scientific research writing.
+
+Task:
+Analyze the node word specified below using ONLY the KWIC lines provided.
+Treat the lines as a small corpus sample. Do NOT use external knowledge.
+Do NOT invent examples.
+
+Node word: ${nodeWord}
+
+Output the analysis in the following fixed structure and order:
+
+────────────────────────
+1. Grammatical patterns
+
+Identify recurrent grammatical patterns in which the node word appears.
+For each pattern: short structural label, brief explanation, 1-3 representative examples quoted directly from KWIC lines.
+
+────────────────────────
+2. Functions / meanings in research discourse
+
+Explain the discourse functions of major grammatical patterns.
+
+────────────────────────
+3. Collocations
+
+- Left collocates (L1-L3): classify by function
+- Right collocates (R1-R3): classify by function
+- Identify recurrent multiword units and phraseological patterns
+
+────────────────────────
+4. Usage tendencies
+
+Comment on: typical register/genre, level of abstraction, density and complexity of modification.
+
+────────────────────────
+5. Points of caution in academic writing
+
+Identify common risks observed in the data.
+
+────────────────────────
+6. Near-synonyms and related expressions
+
+Partially overlapping terms, more abstract paraphrases, notes on when substitution is NOT appropriate.
+
+────────────────────────
+Formatting rules:
+- Use bullet points and concise explanations
+- Quote examples exactly as they appear in the KWIC lines
+- Mark uncertain generalizations as "tentative"
+- Do NOT add examples not supported by the data
+
+KWIC data (${count} lines):
+${allLines}`;
+        }
+    }
+}
+
+function exportConcordance() {
+    if (!displayedData.length) return;
+    const headers = ['No', 'Left', 'Node', 'Right'];
+    if (activeSource === 'bnc-lab') headers.push('Corpus', 'Speaker Name', 'Speaker Age', 'Speaker Gender', 'Speaker Region', 'Speaker Social Class');
+    const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const rows = displayedData.map(row => {
+        const values = [row.num, row.left, row.node, row.right];
+        if (activeSource === 'bnc-lab') values.push(row.corpus, row.speakerName, row.speakerAge, row.speakerGender, row.speakerRegion, row.speakerClass);
+        return values.map(quote).join(',');
+    });
+    const csv = headers.join(',') + '\r\n' + rows.join('\r\n') + '\r\n';
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'concordance.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function updateDownloadOptions() {
+    const select = document.getElementById('downloadScope');
+    select.innerHTML = '<option value="all">All Conversation</option>';
+    const qCount = Math.ceil(conversationHistory.length / 2);
+    for (let i = 1; i <= qCount; i++) select.innerHTML += `<option value="${i}">Q${i}/A${i}</option>`;
+}
+
+function renderChatHistory() {
+    const historyDiv = document.getElementById('chatHistory'), qCount = Math.ceil(conversationHistory.length / 2);
+    if (qCount <= 1) { historyDiv.innerHTML = ''; return; }
+    let html = '';
+    for (let i = 0; i < qCount - 1; i++) {
+        const answer = conversationHistory[i * 2 + 1];
+        if (answer) {
+            const preview = answer.content.substring(0, 40) + '...';
+            html += `<div class="history-item" onclick="toggleHistoryExpand(${i})"><span class="history-label">Q${i+1}/A${i+1}</span><span class="history-preview">${escapeHtml(preview)}</span><button class="btn btn-secondary btn-small download-btn" onclick="event.stopPropagation();downloadSingle(${i+1})">DL</button></div><div class="history-expanded" id="history-expand-${i}"><div style="white-space:pre-wrap;">${formatAIResponse(answer.content)}</div></div>`;
+        }
+    }
+    historyDiv.innerHTML = html;
+}
+
+function toggleHistoryExpand(idx) { document.getElementById('history-expand-' + idx)?.classList.toggle('show'); }
+
+function formatAIResponse(text) {
+    let r = escapeHtml(text);
+    r = r.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>');
+    r = r.replace(/^### (.*$)/gm, '<h4 style="margin:0.5rem 0 0.2rem;font-size:0.82rem;">$1</h4>');
+    r = r.replace(/^## (.*$)/gm, '<h3 style="margin:0.6rem 0 0.2rem;font-size:0.88rem;">$1</h3>');
+    r = r.replace(/^(\d+)\.\s+(.+)$/gm, '<div style="margin-top:0.8rem;font-weight:600;border-bottom:1px solid #e0e0e0;padding-bottom:0.2rem;">$1. $2</div>');
+    r = r.replace(/^[─━─]+$/gm, '<hr style="border:none;border-top:1px solid #ccc;margin:0.5rem 0;">');
+    r = r.replace(/^- (.*$)/gm, '<div style="margin-left:1rem;">• $1</div>');
+    r = r.replace(/^  - (.*$)/gm, '<div style="margin-left:2rem;">◦ $1</div>');
+    r = r.replace(/^([a-g])\.\s+(.+)$/gm, '<div style="margin-left:0.5rem;margin-top:0.3rem;"><span style="font-weight:500;">$1.</span> $2</div>');
+    return r;
+}
+
+function renderCurrentResponse() {
+    const responseDiv = document.getElementById('currentResponse');
+    if (conversationHistory.length === 0) { responseDiv.innerHTML = '<div class="empty-state">Enter API key and click Analyze</div>'; document.getElementById('addQuestionRow').classList.remove('show'); document.getElementById('downloadRow').classList.add('hide'); return; }
+    const lastAnswer = conversationHistory[conversationHistory.length - 1];
+    if (lastAnswer?.role === 'assistant') {
+        let html = currentModel ? `<div class="model-info">${currentModel}</div>` : '';
+        html += `<div style="white-space:pre-wrap;">${formatAIResponse(lastAnswer.content)}</div>`;
+        responseDiv.innerHTML = html;
+    }
+    document.getElementById('addQuestionRow').classList.add('show');
+    document.getElementById('downloadRow').classList.remove('hide');
+    updateDownloadOptions();
+}
+
+function showFollowupInput() { document.getElementById('followupArea').classList.add('show'); document.getElementById('addQuestionRow').classList.remove('show'); document.getElementById('followupInput').focus(); }
+function hideFollowupInput() { document.getElementById('followupArea').classList.remove('show'); document.getElementById('addQuestionRow').classList.add('show'); }
+
+function downloadConversation() {
+    if (conversationHistory.length === 0) { alert('No conversation'); return; }
+    const scope = document.getElementById('downloadScope').value, nodeWord = document.getElementById('nodeWord').value || 'analysis';
+    let text = `DDL Concordance Analyzer\nNode: ${nodeWord}\nModel: ${currentModel}\n${'='.repeat(50)}\n\n`;
+    if (scope === 'all') {
+        conversationHistory.forEach((msg, idx) => {
+            const qNum = Math.ceil((idx + 1) / 2);
+            text += msg.role === 'user' ? `[Q${qNum}]\n${msg.content}\n\n` : `[A${qNum}]\n${msg.content}\n\n${'-'.repeat(30)}\n\n`;
+        });
+    } else {
+        const qNum = parseInt(scope), qIdx = (qNum - 1) * 2, aIdx = qIdx + 1;
+        if (conversationHistory[qIdx]) text += `[Q${qNum}]\n${conversationHistory[qIdx].content}\n\n`;
+        if (conversationHistory[aIdx]) text += `[A${qNum}]\n${conversationHistory[aIdx].content}\n\n`;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
+    a.download = scope === 'all' ? `ai_${nodeWord.replace(/[^a-zA-Z0-9]/g, '_')}.txt` : `ai_Q${scope}_${nodeWord.replace(/[^a-zA-Z0-9]/g, '_')}.txt`;
+    a.click();
+}
+
+function downloadSingle(qNum) {
+    const nodeWord = document.getElementById('nodeWord').value || 'analysis', qIdx = (qNum - 1) * 2, aIdx = qIdx + 1;
+    let text = `Q${qNum}/A${qNum} - ${nodeWord}\n${'='.repeat(30)}\n\n`;
+    if (conversationHistory[qIdx]) text += `[Q]\n${conversationHistory[qIdx].content}\n\n`;
+    if (conversationHistory[aIdx]) text += `[A]\n${conversationHistory[aIdx].content}\n\n`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'})); a.download = `Q${qNum}_${nodeWord.replace(/[^a-zA-Z0-9]/g, '_')}.txt`; a.click();
+}
+
+async function tryOpenAIModels(apiKey, messages, statusCb) {
+    for (const model of ['gpt-4o-mini', 'gpt-4o', 'gpt-4-turbo', 'gpt-4', 'gpt-3.5-turbo']) {
+        statusCb(`${model}...`);
+        try {
+            const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` }, body: JSON.stringify({ model, messages }) });
+            const d = await r.json();
+            if (d.error) { if (d.error.code === 'model_not_found' || d.error.message.includes('does not have access')) continue; throw new Error(d.error.message); }
+            return { model, content: d.choices[0].message.content };
+        } catch (e) { if (!e.message.includes('does not have access') && !e.message.includes('model_not_found')) throw e; }
+    }
+    throw new Error('No OpenAI models available');
+}
+
+async function tryClaudeModels(apiKey, messages, statusCb) {
+    const models = [
+        'claude-sonnet-4-20250514',
+        'claude-opus-4-20250514', 
+        'claude-3-5-sonnet-20241022',
+        'claude-3-5-haiku-20241022',
+        'claude-3-opus-20240229',
+        'claude-3-sonnet-20240229',
+        'claude-3-haiku-20240307'
+    ];
+    
+    for (const model of models) {
+        statusCb(`${model}...`);
+        try {
+            const claudeMessages = messages.map(m => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content
+            }));
+            
+            const r = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    max_tokens: 4096,
+                    messages: claudeMessages
+                })
+            });
+            
+            const d = await r.json();
+            if (d.error) {
+                if (d.error.type === 'permission_error' || d.error.message?.includes('does not have access')) continue;
+                throw new Error(d.error.message || JSON.stringify(d.error));
+            }
+            
+            return { model, content: d.content[0].text };
+        } catch (e) {
+            if (!e.message.includes('does not have access') && !e.message.includes('permission')) throw e;
+        }
+    }
+    throw new Error('No Claude models available');
+}
+
+async function callAI(userMessage) {
+    const apiKey = document.getElementById('apiKey').value.trim(), provider = document.getElementById('aiProvider').value;
+    if (!apiKey) { alert('Enter API key'); return null; }
+    const responseDiv = document.getElementById('currentResponse');
+    const statusCb = msg => { responseDiv.innerHTML = `<span class="spinner"></span> ${msg}`; };
+    let apiMessages = [];
+    
+    if (provider === 'openai' || provider === 'claude') { 
+        conversationHistory.forEach(m => apiMessages.push({ role: m.role, content: m.content })); 
+        apiMessages.push({ role: 'user', content: userMessage }); 
+    }
+    
+    try {
+        let result;
+        if (provider === 'openai') { 
+            const resp = await tryOpenAIModels(apiKey, apiMessages, statusCb); 
+            result = resp.content; 
+            if (!currentModel) currentModel = resp.model; 
+        }
+        else if (provider === 'claude') {
+            statusCb('Claude...');
+            const resp = await tryClaudeModels(apiKey, apiMessages, statusCb);
+            result = resp.content;
+            if (!currentModel) currentModel = resp.model;
+        }
+        else if (provider === 'gemini') {
+            statusCb('Gemini...');
+            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+            const listData = await listRes.json();
+            if (listData.error) throw new Error(listData.error.message);
+            const models = listData.models.filter(m => m.supportedGenerationMethods?.includes('generateContent'));
+            if (!models.length) throw new Error('No Gemini models');
+            const modelName = models[0].name.replace('models/', '');
+            if (!currentModel) currentModel = modelName;
+            let geminiContents = [];
+            conversationHistory.forEach(m => geminiContents.push({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }));
+            geminiContents.push({ role: 'user', parts: [{ text: userMessage }] });
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ contents: geminiContents }) });
+            const d = await r.json();
+            if (d.error) throw new Error(d.error.message);
+            if (!d.candidates?.[0]) throw new Error('No response');
+            result = d.candidates[0].content.parts[0].text;
+        }
+        return result;
+    } catch(e) { responseDiv.innerHTML = `<span style="color:#c5221f;"><b>Error:</b> ${escapeHtml(e.message)}</span>`; return null; }
+}
+
+async function analyzeWithAI() {
+    if (!displayedData.length) { alert('No displayed lines to analyze'); return; }
+    conversationHistory = []; currentModel = ''; currentQuestionNum = 0;
+    document.getElementById('chatHistory').innerHTML = '';
+    const prompt = document.getElementById('aiPrompt').value, result = await callAI(prompt);
+    if (result) { currentQuestionNum++; conversationHistory.push({ role: 'user', content: prompt }); conversationHistory.push({ role: 'assistant', content: result }); renderChatHistory(); renderCurrentResponse(); }
+}
+
+async function sendFollowup() {
+    const input = document.getElementById('followupInput'), question = input.value.trim();
+    if (!question) { alert('Enter question'); return; }
+    input.value = ''; hideFollowupInput();
+    const result = await callAI(question);
+    if (result) { currentQuestionNum++; conversationHistory.push({ role: 'user', content: question }); conversationHistory.push({ role: 'assistant', content: result }); renderChatHistory(); renderCurrentResponse(); }
+}
+
+
+// ① Context filter functions
+function applyContextFilter() {
+    refreshFilteredData();
+}
+
+function clearContextFilter() {
+    document.getElementById('contextFilterText').value = '';
+    document.getElementById('contextFilterMatch').value = 'exact';
+    document.getElementById('contextFilterWords').value = '';
+    refreshFilteredData();
+}
+
+// ③ Row selection / deletion functions
+function toggleRowSelection(idx) {
+    if (selectedRows.has(idx)) {
+        selectedRows.delete(idx);
+    } else {
+        selectedRows.add(idx);
+    }
+    const row = document.getElementById('conc-row-' + idx);
+    if (row) row.classList.toggle('row-selected', selectedRows.has(idx));
+    updateDeleteBar();
+}
+
+function updateDeleteBar() {
+    const bar = document.getElementById('deleteBar');
+    const countEl = document.getElementById('deleteCount');
+    if (selectedRows.size > 0) {
+        bar.classList.add('show');
+        countEl.textContent = selectedRows.size;
+    } else {
+        bar.classList.remove('show');
+    }
+}
+
+function deleteSelectedRows() {
+    if (!selectedRows.size || !confirm('Delete ' + selectedRows.size + ' selected line(s)?')) return;
+    const toDelete = new Set([...selectedRows].map(idx => displayedData[idx]));
+    originalData = originalData.filter(row => !toDelete.has(row));
+    refreshFilteredData();
+}
+
+function selectAllRows() {
+    displayedData.forEach((_, idx) => selectedRows.add(idx));
+    renderConcordance();
+}
+
+function clearSelection() {
+    selectedRows = new Set();
+    renderConcordance();
+}
+
+// ④ Export N-gram CSV
+function exportNgrams() {
+    if (!currentNgrams || currentNgrams.length === 0) { alert('No N-gram data'); return; }
+    
+    // Apply current filter to get displayed ngrams
+    const filterText = document.getElementById('ngramFilter').value.trim().toLowerCase();
+    const matchType = document.getElementById('ngramMatchType').value;
+    const excludeMode = document.getElementById('ngramExclude').checked;
+    const sort = document.getElementById('ngramSort').value;
+    
+    let toExport = [...currentNgrams];
+    if (filterText) {
+        toExport = toExport.filter(item => {
+            const ngramLower = item.text.toLowerCase();
+            let matches = matchType === 'exact'
+                ? ngramLower.split(/\s+/).some(w => w === filterText)
+                : ngramLower.includes(filterText);
+            return excludeMode ? !matches : matches;
+        });
+    }
+    if (sort === 'frequency') toExport.sort((a, b) => b.count - a.count);
+    else toExport.sort((a, b) => a.text.localeCompare(b.text));
+    
+    const node = document.getElementById('nodeWord').value || 'node';
+    const n = document.getElementById('ngramN').value;
+    let csv = 'Rank,N-gram,Frequency\n';
+    toExport.forEach((item, i) => {
+        csv += `${i + 1},"${item.text.replace(/"/g, '""')}",${item.count}\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ngram_${n}gram_${node.replace(/[^a-zA-Z0-9]/g, '_')}.csv`;
+    a.click();
+}
+
+let isResizing = false, currentCol = null, startX = 0, startWidth = 0;
+document.addEventListener('DOMContentLoaded', () => {
+    updatePrompt();
+    document.querySelectorAll('.resize-handle').forEach(h => h.addEventListener('mousedown', e => { isResizing = true; currentCol = h.dataset.col; startX = e.pageX; startWidth = colWidths[currentCol]; e.preventDefault(); }));
+    document.addEventListener('mousemove', e => { if (!isResizing || !currentCol) return; const newWidth = Math.max(80, startWidth + e.pageX - startX); colWidths[currentCol] = newWidth; document.getElementById('th' + currentCol.charAt(0).toUpperCase() + currentCol.slice(1)).style.width = newWidth + 'px'; document.querySelectorAll('.col-' + currentCol).forEach(c => c.style.width = newWidth + 'px'); });
+    document.addEventListener('mouseup', () => { isResizing = false; currentCol = null; });
+    document.getElementById('followupInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFollowup(); } });
+});
+    </script>
+</body>
+</html>

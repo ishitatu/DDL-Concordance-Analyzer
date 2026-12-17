@@ -18,11 +18,11 @@ DDL Concordance Analyzer is a free, open-source, browser-based tool for **Data-D
 |---|---|
 | **Run directly (GitHub Pages)** | <https://ishitatu.github.io/DDL-Concordance-Analyzer/> |
 | **Project website (Google Sites: documentation + teaching materials)** | <https://sites.google.com/view/ishitatu-ddl-genai/> |
-| **Published code (current version)** | <https://github.com/ishitatu/DDL-Concordance-Analyzer/blob/main/ddl_concordance_analyzer_20260916.html> |
+| **Published code (current version)** | <https://github.com/ishitatu/DDL-Concordance-Analyzer/blob/main/ddl_concordance_analyzer_20261218.html> |
 
 **Offline use**: download `ddl_concordance_analyzer_YYYYMMDD.html` from this repository (open the file on GitHub → **Download raw file**) and open it in any modern browser (double-click). Concordance and N-gram analysis work fully offline; only AI interpretation needs an internet connection.
 
-> The file name carries the build date (e.g. `20260916`). A newer date means the tool has been updated. Always use the most recent file in the repository; older builds are kept only for reproducibility. `index.html` is an identical copy of the latest build, used for GitHub Pages.
+> The file name carries the build date (e.g. `20261218`). A newer date means the tool has been updated. Always use the most recent file in the repository; older builds are kept only for reproducibility. `index.html` is an identical copy of the latest build, used for GitHub Pages.
 
 ---
 
@@ -42,7 +42,7 @@ DDL Concordance Analyzer is a free, open-source, browser-based tool for **Data-D
 | Area | What you get |
 |---|---|
 | **Input sources** | BNCLab (TSV), Corpus of Research Articles (CRA), LEAD (CSV), Life Science Dictionary (LSD), Corpus Mate, SKELL, Sketch Engine (TXT) — with **auto-detection** |
-| **KWIC display** | Left / Node / Right columns, resizable; wildcard node words (`analy*`); multi-word nodes |
+| **KWIC display** | Left / Node / Right columns, resizable; wildcard node words (`analy*`); alternatives (`play (a|an) * role`); multi-word nodes |
 | **Color highlighting** | Red / blue / green at any position L5–R5, single positions or ranges |
 | **Filtering** | Context search (Exact / Partial / Within *n* words); BNCLab speaker filters (Corpus / Gender / Age / Region / Social Class); row selection and deletion |
 | **Sorting** | By any position (L5–R5) in the Left, Node, or Right column, A→Z or Z→A, with word frequencies at the sorted position |
@@ -77,6 +77,8 @@ Paste search results as text, or load a file with one of the three buttons. The 
 | **Sketch Engine** | Paste or 📂 Sketch Engine TXT | Concordance and collocation views |
 
 - **Node Word(s)**: the search word(s). `*` is a wildcard (e.g., `analy*` matches *analyze*, *analysis*, *analytical*). Multi-word nodes are supported.
+- **Alternatives**: write `(a|an)` to accept either word in that slot, e.g. `play (a|an) * role` matches both *play a central role* and *play an important role*. The checkbox **(a|an) = either word** is on by default; turn it off to search for `(`, `)` and `|` as ordinary characters.
+- **LSD line check**: if some numbered LSD lines contain the node only inside a longer word, the analyzer keeps them and lists their numbers under the stats bar; numbered lines without the node are listed as left out, so the line count can be checked against LSD.
 - **Clear** resets all sections.
 
 ---

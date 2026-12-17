@@ -219,6 +219,10 @@
                         <label>Node Word(s)</label>
                         <input type="text" id="nodeWord" placeholder="mechanism* that">
                         <small>* = wildcard</small>
+                        <label for="altSyntax" style="display:flex;align-items:center;gap:0.3rem;margin-top:0.25rem;font-size:0.62rem;font-weight:normal;text-transform:none;letter-spacing:0;cursor:pointer;" title="Uncheck to search for ( ) and | as ordinary characters">
+                            <input type="checkbox" id="altSyntax" checked style="width:auto;margin:0;">
+                            (a|an) = either word
+                        </label>
                     </div>
                     <div class="control-group">
                         <label>Source</label>
@@ -246,7 +250,8 @@
                 <div class="stat-item"><span class="stat-value" id="nodeWordDisplay">-</span><span class="stat-label">Node</span></div>
                 <div class="stat-item"><span class="stat-value" id="detectedSource">-</span><span class="stat-label">Source</span></div>
             </div>
-            
+            <div id="lsdLineNote" role="status" style="display:none;font-size:0.65rem;color:#8a4b00;background:#fff4e5;border:1px solid #ffcc80;border-radius:4px;padding:0.3rem 0.5rem;margin-bottom:0.5rem;"></div>
+
             <div class="node-freq-bar" id="nodeFreqBar" style="display:none;"></div>
             <div class="node-freq-bar-toggle hide" id="nodeFreqToggle">
                 <button class="btn btn-secondary btn-small" onclick="toggleNodeFreq()">Show More</button>
@@ -707,6 +712,7 @@ function clearAll() {
     document.getElementById('sketchFileInfo').style.display = 'none';
     document.getElementById('deleteBar').classList.remove('show');
     document.getElementById('statsBar').style.display = 'none';
+    document.getElementById('lsdLineNote').style.display = 'none';
     document.getElementById('nodeFreqBar').style.display = 'none';
     document.getElementById('nodeFreqToggle').classList.add('hide');
     document.getElementById('sortWordsBar').style.display = 'none';
@@ -721,10 +727,19 @@ function clearAll() {
     updatePrompt();
 }
 
-function createNodePattern(nodeInput) {
+function createNodePattern(nodeInput, useAlternatives = true) {
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const word = w => w.includes('*') ? w.split('*').map(esc).join('\\w*') : esc(w);
     const parts = nodeInput.trim().split(/\s+/);
-    const regexParts = parts.map(p => p.includes('*') ? p.replace(/\*/g, '\\w*') : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    return new RegExp('(?<![\\w])(' + regexParts.join('\\s+') + ')(?![\\w])', 'gi');
+    const regexParts = parts.map(p => {
+        // (a|an) lists alternatives; with the checkbox off, ( ) and | are ordinary characters
+        const m = useAlternatives && p.match(/^\(([^()]+)\)$/);
+        return (m && m[1].includes('|')) ? '(?:' + m[1].split('|').map(word).join('|') + ')' : word(p);
+    });
+    const core = regexParts.join('\\s+');
+    const pattern = new RegExp('(?<![\\w])(' + core + ')(?![\\w])', 'gi');
+    pattern.core = core; // used by the LSD parser to recover hits inside joined words
+    return pattern;
 }
 
 function createNodeVariantPatterns(nodeVariants = Object.keys(nodeFrequencies)) {
@@ -795,13 +810,20 @@ function detectSource(text) {
 }
 
 
+// Numbered LSD lines that were recovered or left out in the last parse (shown under the stats bar)
+let lsdLineReport = { recovered: [], skipped: [] };
+
 function parseLSD(text, nodePattern) {
-    const candidates = [], columnCounts = new Map();
+    const candidates = [], misses = [], columnCounts = new Map();
     nodeFrequencies = {};
+    lsdLineReport = { recovered: [], skipped: [] };
     // Keep the original padding: LSD aligns the searched occurrence in one column.
     // The same word may also occur in the left or right context.
+    let order = 0;
     for (const line of text.split(/\r?\n/)) {
-        const prefix = line.match(/^\s*(\d+)[ \t]+/);
+        order++;
+        // A copied page may use a no-break space after the line number
+        const prefix = line.match(/^\s*(\d+)[ \t\u00A0]+/);
         if (!prefix) continue;
         const matches = [];
         nodePattern.lastIndex = prefix[0].length;
@@ -810,12 +832,35 @@ function parseLSD(text, nodePattern) {
             if (!match[0]) { nodePattern.lastIndex++; continue; }
             matches.push({ index: match.index, node: match[0] });
         }
-        if (!matches.length) continue;
-        candidates.push({ num: Number(prefix[1]), line, contentStart: prefix[0].length, matches });
+        const entry = { num: Number(prefix[1]), line, contentStart: prefix[0].length, matches, order };
+        if (!matches.length) { misses.push(entry); continue; }
+        candidates.push(entry);
         for (const index of new Set(matches.map(m => m.index))) columnCounts.set(index, (columnCounts.get(index) || 0) + 1);
     }
     const dominant = [...columnCounts].sort((a, b) => b[1] - a[1])[0];
     const alignedColumn = dominant && candidates.length >= 3 && dominant[1] >= candidates.length * 0.75 ? dominant[0] : null;
+    // LSD counted these lines as hits, but the node is not a separate word in them
+    // (e.g. joined to the next word). Look for it in the word at LSD's aligned column.
+    const loose = nodePattern.core ? new RegExp(nodePattern.core, 'i') : null;
+    for (const entry of misses) {
+        const { line } = entry;
+        let found = null;
+        if (loose && alignedColumn != null && line.length > alignedColumn) {
+            let start = alignedColumn;
+            while (start > entry.contentStart && /\S/.test(line[start - 1])) start--;
+            const word = line.slice(start).match(/^\S+/);
+            const hit = word && loose.exec(word[0]);
+            if (hit && hit[0]) found = { index: start + hit.index, node: hit[0] };
+        }
+        if (found) {
+            entry.matches = [found];
+            candidates.push(entry);
+            lsdLineReport.recovered.push(entry.num);
+        } else {
+            lsdLineReport.skipped.push(entry.num);
+        }
+    }
+    if (lsdLineReport.recovered.length) candidates.sort((a, b) => a.order - b.order);
     return candidates.map(({ num, line, contentStart, matches }) => {
         const match = matches.find(m => m.index === alignedColumn) || matches[0];
         const node = match.node;
@@ -1165,7 +1210,9 @@ function parseAndDisplay() {
     // Column-based formats read the node word from the data itself
     const nodeReadFromData = columnBased.has(parserSource);
     if (!nodeInput && !nodeReadFromData) { alert('Enter node word(s)'); return; }
-    const nodePattern = nodeInput ? createNodePattern(nodeInput) : null;
+    const useAlternatives = document.getElementById('altSyntax')?.checked ?? true;
+    const nodePattern = nodeInput ? createNodePattern(nodeInput, useAlternatives) : null;
+    lsdLineReport = { recovered: [], skipped: [] };
     concordanceData = parserSource === 'corpus-mate'  ? parseCorpusMate(rawInput, nodePattern)
                     : parserSource === 'skell'         ? parseSKELL(rawInput, nodePattern)
                     : parserSource === 'sketch-coll'   ? parseSketchColl(rawInput)
@@ -1219,6 +1266,7 @@ function parseAndDisplay() {
     if (concordanceData.length === 0) {
         refreshFilteredData();
         document.getElementById('statsBar').style.display = 'none';
+        document.getElementById('lsdLineNote').style.display = 'none';
         alert('No matches found for "' + nodeInput + '".'); return;
     }
     document.getElementById('statsBar').style.display = 'flex';
@@ -1234,7 +1282,22 @@ function parseAndDisplay() {
         'lead':         '<span style="color:#6a1b9a;border:1px solid #6a1b9a;padding:0.1rem 0.3rem;border-radius:3px;font-size:0.55rem;">LEAD</span>'
     };
     document.getElementById('detectedSource').innerHTML = sourceBadges[parserSource] || sourceBadges['lsd'];
+    showLsdLineNote(parserSource);
     refreshFilteredData();
+}
+
+function showLsdLineNote(parserSource) {
+    const note = document.getElementById('lsdLineNote');
+    if (!note) return;
+    const list = nums => nums.slice(0, 20).map(n => '#' + n).join(', ') + (nums.length > 20 ? ', …' : '');
+    const parts = [];
+    if (parserSource === 'lsd') {
+        const { recovered, skipped } = lsdLineReport;
+        if (recovered.length) parts.push(`${recovered.length} line(s) contain the node only inside a longer word and were kept: ${list(recovered)}`);
+        if (skipped.length) parts.push(`${skipped.length} numbered line(s) do not contain the node and were left out: ${list(skipped)}`);
+    }
+    note.textContent = parts.join(' / ');
+    note.style.display = parts.length ? 'block' : 'none';
 }
 
 function getPositionIndex(pos) { return ['L5','L4','L3','L2','L1','Node','R1','R2','R3','R4','R5'].indexOf(pos); }
