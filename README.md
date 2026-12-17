@@ -42,7 +42,7 @@ DDL Concordance Analyzer is a free, open-source, browser-based tool for **Data-D
 | Area | What you get |
 |---|---|
 | **Input sources** | BNCLab (TSV), Corpus of Research Articles (CRA), LEAD (CSV), Life Science Dictionary (LSD), Corpus Mate, SKELL, Sketch Engine (TXT) — with **auto-detection** |
-| **KWIC display** | Left / Node / Right columns, resizable; wildcard node words (`analy*`); alternatives (`play (a|an) * role`); multi-word nodes |
+| **KWIC display** | Left / Node / Right columns, resizable; wildcard node words (`analy*`); alternatives (`play (a\|an) * role`); multi-word nodes |
 | **Color highlighting** | Red / blue / green at any position L5–R5, single positions or ranges |
 | **Filtering** | Context search (Exact / Partial / Within *n* words); BNCLab speaker filters (Corpus / Gender / Age / Region / Social Class); row selection and deletion |
 | **Sorting** | By any position (L5–R5) in the Left, Node, or Right column, A→Z or Z→A, with word frequencies at the sorted position |
