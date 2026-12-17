@@ -223,6 +223,10 @@
                             <input type="checkbox" id="altSyntax" checked style="width:auto;margin:0;">
                             (a|an) = either word
                         </label>
+                        <label for="hyphenSep" style="display:flex;align-items:center;gap:0.3rem;margin-top:0.15rem;font-size:0.62rem;font-weight:normal;text-transform:none;letter-spacing:0;cursor:pointer;" title="Between the words of a multi-word node, accept a hyphen as well as a space (single cell = single-cell)">
+                            <input type="checkbox" id="hyphenSep" checked style="width:auto;margin:0;">
+                            Hyphen between words = space
+                        </label>
                     </div>
                     <div class="control-group">
                         <label>Source</label>
@@ -727,16 +731,19 @@ function clearAll() {
     updatePrompt();
 }
 
-function createNodePattern(nodeInput, useAlternatives = true) {
+function createNodePattern(nodeInput, useAlternatives = true, hyphenAsSpace = true) {
     const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const word = w => w.includes('*') ? w.split('*').map(esc).join('\\w*') : esc(w);
+    // A lone * stands for one whole word; inside a word (analy*) it may be empty
+    const word = w => w === '*' ? '\\w+' : w.includes('*') ? w.split('*').map(esc).join('\\w*') : esc(w);
     const parts = nodeInput.trim().split(/\s+/);
     const regexParts = parts.map(p => {
         // (a|an) lists alternatives; with the checkbox off, ( ) and | are ordinary characters
         const m = useAlternatives && p.match(/^\(([^()]+)\)$/);
         return (m && m[1].includes('|')) ? '(?:' + m[1].split('|').map(word).join('|') + ')' : word(p);
     });
-    const core = regexParts.join('\\s+');
+    // Words of a multi-word node are separated by spaces, or optionally by a hyphen (single-cell)
+    const separator = hyphenAsSpace ? '(?:\\s*[-\\u2010\\u2011]\\s*|\\s+)' : '\\s+';
+    const core = regexParts.join(separator);
     const pattern = new RegExp('(?<![\\w])(' + core + ')(?![\\w])', 'gi');
     pattern.core = core; // used by the LSD parser to recover hits inside joined words
     return pattern;
@@ -1211,7 +1218,8 @@ function parseAndDisplay() {
     const nodeReadFromData = columnBased.has(parserSource);
     if (!nodeInput && !nodeReadFromData) { alert('Enter node word(s)'); return; }
     const useAlternatives = document.getElementById('altSyntax')?.checked ?? true;
-    const nodePattern = nodeInput ? createNodePattern(nodeInput, useAlternatives) : null;
+    const hyphenAsSpace = document.getElementById('hyphenSep')?.checked ?? true;
+    const nodePattern = nodeInput ? createNodePattern(nodeInput, useAlternatives, hyphenAsSpace) : null;
     lsdLineReport = { recovered: [], skipped: [] };
     concordanceData = parserSource === 'corpus-mate'  ? parseCorpusMate(rawInput, nodePattern)
                     : parserSource === 'skell'         ? parseSKELL(rawInput, nodePattern)

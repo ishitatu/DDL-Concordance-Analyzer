@@ -78,6 +78,7 @@ Paste search results as text, or load a file with one of the three buttons. The 
 
 - **Node Word(s)**: the search word(s). `*` is a wildcard (e.g., `analy*` matches *analyze*, *analysis*, *analytical*). Multi-word nodes are supported.
 - **Alternatives**: write `(a|an)` to accept either word in that slot, e.g. `play (a|an) * role` matches both *play a central role* and *play an important role*. The checkbox **(a|an) = either word** is on by default; turn it off to search for `(`, `)` and `|` as ordinary characters.
+- **Hyphen between words**: with the checkbox **Hyphen between words = space** (on by default), the words of a multi-word node may also be joined by a hyphen, so `single cell` matches *single-cell* and `* cell` matches *T-cell*. This follows LSD, which counts such lines as hits; turn it off to accept spaces only.
 - **LSD line check**: if some numbered LSD lines contain the node only inside a longer word, the analyzer keeps them and lists their numbers under the stats bar; numbered lines without the node are listed as left out, so the line count can be checked against LSD.
 - **Clear** resets all sections.
 
