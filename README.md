@@ -22,7 +22,7 @@ DDL Concordance Analyzer is a free, open-source, browser-based tool for **Data-D
 
 **Offline use**: download `ddl_concordance_analyzer_YYYYMMDD.html` from this repository (open the file on GitHub → **Download raw file**) and open it in any modern browser (double-click). Concordance and N-gram analysis work fully offline; only AI interpretation needs an internet connection.
 
-> The file name carries the build date (e.g. `20261218`). A newer date means the tool has been updated. Always use the most recent file in the repository; older builds are kept only for reproducibility. `index.html` is an identical copy of the latest build, used for GitHub Pages.
+> The file name carries the build date (e.g. `20261218`). A newer date means the tool has been updated. Only the latest build is kept in the repository. `index.html` is an identical copy of the latest build, used for GitHub Pages.
 
 ---
 
@@ -170,7 +170,7 @@ Ishii, T. (2026). DDL Concordance Analyzer [Computer software].
 https://github.com/ishitatu/DDL-Concordance-Analyzer
 ```
 
-When reporting results, please also state the build date shown in the file name (e.g. `ddl_concordance_analyzer_20260916`), the corpus tool used as the data source, and, for AI interpretations, the provider and model name displayed by the tool.
+When reporting results, please also state the build date shown in the file name (e.g. `ddl_concordance_analyzer_20261218`), the corpus tool used as the data source, and, for AI interpretations, the provider and model name displayed by the tool.
 
 ---
 
